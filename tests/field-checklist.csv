@@ -1,0 +1,11 @@
+scenariusz;liczba_prob;oczekiwany_wynik;wynik_rzeczywisty;uwagi
+Start na otwartym terenie;3;odczyt i czas do dokładności <=15 m;;
+Poza strefą;10;zero odblokowań;;
+Krótkie wejście do strefy;5;brak odblokowania przed 5 s;;
+Stabilne wejście w strefę;10;min 9/10 po dobrym GPS w 20 s;;
+Pod drzewami;5;brak fałszywych odblokowań;;
+Wyłączony GPS;1;brak nowego odblokowania;;
+Brak dokładnego uprawnienia;1;czytelny komunikat;;
+Tryb samolotowy z GPS;1;pełna rozgrywka offline po uzyskaniu pozycji;;
+Przejście aplikacji do tła;1;GPS zatrzymany i ponowny start po powrocie;;
+Pełna przygoda;1;trzy klucze i wirtualna skrzynia;;

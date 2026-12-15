@@ -1,0 +1,6 @@
+package pl.treasurequest.player;
+public class GpsGateTest {
+ static int n=0; static void eq(Object a,Object b){if(!a.equals(b))throw new AssertionError(a+" != "+b);n++;}
+ static void close(double a,double b,double tolerance){if(Math.abs(a-b)>tolerance)throw new AssertionError(a+" != "+b);n++;}
+ public static void main(String[] args){GpsGate g=new GpsGate();close(GpsGate.distance(0,0,0,0),0,.01);close(GpsGate.distance(0,0,0,.001),111.195,.1);close(GpsGate.bearing(0,0,0,1),90,.01);close(GpsGate.bearing(0,0,1,0),0,.01);close(GpsGate.distance(0,179.999,0,-179.999),222.39,.2);eq(GpsGate.valid(Double.NaN,0),false);eq(g.sample(0,16,30,1000,1000),"BAD_FIX");eq(g.sample(0,5,30,1000,7000),"BAD_FIX");eq(g.sample(26,5,30,1000,1000),"OUTSIDE");eq(g.sample(2,5,30,1000,1000),"WAIT");eq(g.sample(2,5,30,1000,2000),"WAIT");eq(g.sample(2,5,30,3000,3000),"WAIT");eq(g.sample(2,5,30,6000,6000),"ARRIVED");g.reset();eq(g.sample(2,5,30,1000,1000),"WAIT");eq(g.sample(2,5,30,6000,6000),"WAIT");eq(g.sample(99,5,30,7000,7000),"OUTSIDE");eq(g.sample(2,5,30,8000,8000),"WAIT");eq(g.sample(2,Double.NaN,30,9000,9000),"BAD_FIX");eq(g.sample(2,5,30,10000,9000),"BAD_FIX");eq(g.sample(0,6,10,10000,10000),"BAD_FIX");System.out.println("PASS: "+n+" assertions");}
+}

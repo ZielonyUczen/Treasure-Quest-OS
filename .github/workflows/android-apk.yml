@@ -1,0 +1,43 @@
+name: Treasure Quest Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: GPS regression
+        run: |
+          mkdir -p build-test
+          javac -d build-test app/src/main/java/pl/treasurequest/player/GpsGate.java tests/GpsGateTest.java
+          java -cp build-test pl.treasurequest.player.GpsGateTest
+          node tests/gps-gate.test.cjs
+      - name: Build debug APK and lint
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Verify and stage signed APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Treasure-Quest-P4.2-debug.apk
+          "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Treasure-Quest-P4.2-debug.apk
+          cd dist
+          sha256sum Treasure-Quest-P4.2-debug.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Treasure-Quest-P4.2-debug
+          path: dist/
+          if-no-files-found: error
