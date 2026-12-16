@@ -19,4 +19,4 @@ Direction: original voxel/pixel-art adventure, inspired by block-building games;
 - Validate all themes, contrast, touch targets, TalkBack, rotation, large text, performance and full game flows on physical phone/tablet.
 - Build/lint/emulator test before release; no signed build from unreviewed branch. No claim of visual QA until screenshots inspected.
 
-Current state: P9 build/lint/regressions passed in run 49754784199, but two instrumentation tests failed on window focus. CI repair adds explicit emulator readiness and focused app smoke launch, plus diagnostic evidence and bounded ActivityScenario focus checks. Verification pending; no stable signing on P9. P7 and P8 unchanged.
+Baseline: run 49760499492 passed build/lint/regressions and emulator integration tests after uninstalling the preflight APK. Stable signing skipped. New changes: shared sprite renderer, 13 sprites including inventory, invalid/empty inventory guard, debug QA artifact after tests. These changes need their own CI and visual review. Dedicated Tablet Edition (P10), physical tests (P8) and hardware (P13/P14) are deferred; preserve existing layouts and mechanics.

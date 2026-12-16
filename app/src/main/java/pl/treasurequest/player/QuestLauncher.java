@@ -84,21 +84,11 @@ final class QuestLauncher extends ScrollView {
    default:throw new AssertionError(action);
   }
  }
- private static final class SpriteView extends View {
-  private final PixelIcons.Icon icon;
-  private final android.graphics.Paint paint=new android.graphics.Paint();
-  SpriteView(Activity host,PixelIcons.Icon icon,int color){super(host);this.icon=icon;paint.setColor(color);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
-  @Override protected void onDraw(android.graphics.Canvas c){
-   super.onDraw(c);int step=Math.min(getWidth(),getHeight())/8;if(step==0)return;
-   int left=(getWidth()-8*step)/2,top=(getHeight()-8*step)/2;
-   for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(icon.at(x,y))c.drawRect(left+x*step,top+y*step,left+(x+1)*step,top+(y+1)*step,paint);
-  }
- }
  private void row(Select select,String[] icons,String[] titles,String[] subtitles,Action[] actions,boolean[] enabled){
   LinearLayout row=new LinearLayout(host);row.setOrientation(LinearLayout.HORIZONTAL);space(menu,row,9);
   for(int i=0;i<titles.length;i++){
    final Action action=actions[i];LinearLayout tile=new LinearLayout(host);tile.setOrientation(LinearLayout.VERTICAL);tile.setPadding(dp(12),dp(12),dp(12),dp(12));tile.setMinimumHeight(dp(110));tile.setBackground(ThemeStyle.panel(host,theme));tile.setGravity(Gravity.CENTER_VERTICAL);
-   tile.addView(new SpriteView(host,sprite(action),theme.accent),new LinearLayout.LayoutParams(dp(32),dp(32)));
+   tile.addView(new PixelSpriteView(host,sprite(action),theme.accent),new LinearLayout.LayoutParams(dp(32),dp(32)));
    TextView title=label(titles[i],16,theme.text);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);space(tile,title,4);
    space(tile,label(subtitles[i],12,theme.text),3);
    tile.setContentDescription(titles[i]+", "+subtitles[i]);tile.setFocusable(enabled[i]);tile.setClickable(enabled[i]);tile.setEnabled(enabled[i]);tile.setAlpha(enabled[i]?1f:.48f);

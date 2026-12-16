@@ -19,6 +19,11 @@ public final class GameHudStateTest {
   ok(!GameHudState.usableFix(91,0,10,1000,1000));
   ok(!GameHudState.usableFix(51,0,36,1000,1000));
   ok(!GameHudState.usableFix(51,0,10,1001,1000));
-  System.out.println("GameHudState: 17 checks passed");
+  ok(GameHudState.earnedKeys(false,4)==0);
+  ok(GameHudState.earnedKeys(true,5)==0);
+  ok(GameHudState.earnedKeys(true,-1)==0);
+  ok(GameHudState.earnedKeys(true,4)==3);
+  ok(GameHudState.earnedKeys(true,2)==2);
+  System.out.println("GameHudState: 22 checks passed");
  }
 }

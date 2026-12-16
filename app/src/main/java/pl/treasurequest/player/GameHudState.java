@@ -14,6 +14,7 @@ final class GameHudState {
   return Phase.NAVIGATE;
  }
  static int keys(int stage){return Math.max(0,Math.min(3,stage));}
+ static int earnedKeys(boolean pack,int stage){return pack&&stage>=0&&stage<=4?keys(stage):0;}
  static String direction(double bearing){
   if(!Double.isFinite(bearing)||bearing<0||bearing>=360)return "—";
   return new String[]{"N","NE","E","SE","S","SW","W","NW"}[(int)Math.floor((bearing+22.5)/45)%8];

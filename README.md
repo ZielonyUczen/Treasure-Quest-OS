@@ -1,6 +1,6 @@
 # Treasure Quest OS — Pixel Adventure
 
-**Stan: P7 Stable Signed Alpha / P8 Field Validation / P9 Pixel Adventure (w trakcie).** Aktualizacja 16.12.2026.
+**Stan: P7 Stable Signed Alpha / P9 Pixel Adventure (aktywny). P8, P10, P13 i P14 odłożone decyzją właściciela.** Aktualizacja 16.12.2026.
 
 System przygodowej gry Android, lokalnego Adventure Studio, urządzenia Waveshare ESP32-S3 oraz przyszłej inteligentnej skrzyni.
 
@@ -10,7 +10,7 @@ System przygodowej gry Android, lokalnego Adventure Studio, urządzenia Waveshar
 |---|---|
 | Android P7 | CI PASS; podpisany pakiet Alpha dostępny |
 | P8 | Plan i 17 scenariuszy; użytkownik zgłosił działanie aplikacji; szczegółowe testy fizyczne niepotwierdzone |
-| P9 | Pixel art, blokowy radar, tekstury, ikony i adaptacyjne menu; build/lint/regresje PASS; dwa testy emulatora FAIL; poprawka workflow do zweryfikowania |
+| P9 | Pixel art, blokowy radar, tekstury, ikony i adaptacyjne menu; build/lint/regresje i emulator PASS w run 49760499492; dalsze zmiany wymagają nowego CI |
 | ESP32 V1/V2 | Wcześniejszy CI PASS dla obu wariantów; sprzęt fizyczny niezweryfikowany |
 | Smart Chest | CI symulacji PASS na main; brak fizycznego sterownika i mechanizmu |
 
@@ -24,7 +24,7 @@ System przygodowej gry Android, lokalnego Adventure Studio, urządzenia Waveshar
 - [ESP32: instrukcje budowy i identyfikacja rewizji](firmware/README.md), [CI V1/V2](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49710480970).
 - [Smart Chest: symulacja](chest/README.md), [bramka sprzętowa](firmware/P6-PHYSICAL-CHEST.md), [CI](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49704099744).
 
-Android wymaga JDK 17, Gradle 8.9 i SDK 35 według bieżącego [workflow](.github/workflows/android-apk.yml). [CI P9](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions?query=branch%3Ap9%2Fpixel-adventure) poprawka fokusu emulatora do zweryfikowania. P9 nie jest gotowym APK. Nie zmieniaj polityki podpisywania bez weryfikacji. Nie uruchamiaj fizycznego zamka na podstawie symulacji lub zwykłego statusu gry.
+Android wymaga JDK 17, Gradle 8.9 i SDK 35 według bieżącego [workflow](.github/workflows/android-apk.yml). [CI P9](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions?query=branch%3Ap9%2Fpixel-adventure) run 49760499492 PASS po naprawie instalacji. Kolejne zmiany wymagają nowej weryfikacji; APK debug wyłącznie do QA, bez stabilnego podpisu. Nie zmieniaj polityki podpisywania bez weryfikacji. Nie uruchamiaj fizycznego zamka na podstawie symulacji lub zwykłego statusu gry.
 
 ## Dokumentacja techniczna
 
@@ -35,4 +35,4 @@ Starsze dokumenty etapowe są zachowane jako historia decyzji: ich informacje o 
 
 ## Następny krok
 
-Kompilacja i przegląd wizualny P9, dokończenie grafiki i tabletu, zebranie dowodów P8. Dopiero później fizyczna integracja sprzętu i wydanie 1.0.
+[Aktywna roadmapa i podział zadań](docs/ACTIVE-ROADMAP.md) oraz [instrukcje dla agentów](AGENTS.md). Kolejność: P9 → P11 → P12 → P15 (programowe QA) → kandydat wydania Android. P8, P10, P13 i P14 pozostają odłożone; nie deklarować pełnego 1.0 przed spełnieniem fizycznych bramek.

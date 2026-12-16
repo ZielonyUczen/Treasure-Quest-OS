@@ -10,7 +10,8 @@ public final class PixelIconsTest {
    ok(count>0&&count<64);ok(masks.add(mask));
    ok(!icon.at(-1,0)&&!icon.at(8,0)&&!icon.at(0,-1)&&!icon.at(0,8));
   }
-  ok(masks.size()==10);
-  System.out.println("PASS: ten unique pixel icons and bounds");
+  ok(masks.size()==13);
+  ok(PixelIcons.Icon.KEY.at(1,0)&&!PixelIcons.Icon.KEY.at(0,0));
+  System.out.println("PASS: thirteen unique pixel icons and bounds");
  }
 }

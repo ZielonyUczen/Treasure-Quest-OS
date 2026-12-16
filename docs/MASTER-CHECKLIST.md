@@ -15,7 +15,8 @@ Aktualizacja: 16.12.2026. Gałąź robocza P9; podstawa audytu kodu i dokumentac
 - [Firmware run 49710480970](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49710480970): PASS V1 i V2, regresja native i ESP-IDF build; wcześniejszy commit 1617ed3f30e70f4d856c28be32d71f5fecf9dfb3. Brak dowodu fizycznego LCD/dotyku/połączenia.
 - [Chest run 49704099744](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49704099744): success na main, commit 6c13742804da3e82b51fa51a7b8b8a22628161dd; symulacja, nie fizyczny mechanizm.
 - P8: plan i 17 scenariuszy; raport użytkownika o działaniu aplikacji bez indywidualnych wyników; nie oznaczamy wszystkich testów PASS.
-- P9: latest pre-fix run [49754784199](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49754784199) passed build, lint and regressions; both UI tests failed with RootViewWithoutFocusException. All 11 P9 failures showed the same symptom. CI repair adds bounded app-focus preflight, lifecycle synchronization and failure diagnostics; no UI tests removed. Repair verification pending. Stable signing excluded on P9.
+- P9: [run 49760499492](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49760499492) PASS (commit 69554ef323a0619ddebd4bdd51b40ae4d089e6ff): build, lint, regresje, emulator API 34 i polityka podpisu. Naprawiono konflikt instalacji APK po preflight; podpis stabilny celowo pominięty. Nie jest to wynik dla późniejszych commitów.
+- Decyzja właściciela: P8, P10, P13, P14 odłożone. Statusy wymagań nie są automatycznie zaliczane ani usuwane. [Aktywna roadmapa](ACTIVE-ROADMAP.md).
 
 ## Silnik gry — 10/10
 
@@ -127,8 +128,8 @@ Aktualizacja: 16.12.2026. Gałąź robocza P9; podstawa audytu kodu i dokumentac
 - [ ] TQ-064 🟡 Kompletny styl pixel art
 - [ ] TQ-065 🟡 Tekstury drewna, kamienia i trawy — wzory 8×8 i renderer paneli zaimplementowane; QA i rozszerzenie na pozostałe ekrany otwarte
 - [ ] TQ-066 🟡 Pikselowe krajobrazy (pierwszy renderer 80×40)
-- [ ] TQ-067 🟡 Zestaw ikon — 10 własnych sprite’ów menu 8×8; pozostałe ekrany i QA otwarte
-- [ ] TQ-068 🟡 Ekwipunek
+- [ ] TQ-067 🟡 Zestaw ikon — atlas rozszerzony do 13 sprite’ów 8×8, wspólny renderer menu i ekwipunku; nowe CI i pozostałe ekrany otwarte
+- [ ] TQ-068 🟡 Ekwipunek — sprite'y klucza, zamknięcia i skrzyni, stan bez pakietu; nowe QA otwarte
 - [ ] TQ-069 🟡 Typografia 8-bitowa (obecnie monospace)
 - [x] TQ-070 Sześć palet
 - [ ] TQ-071 🟡 Pełny Game HUD
@@ -172,13 +173,9 @@ Aktualizacja: 16.12.2026. Gałąź robocza P9; podstawa audytu kodu i dokumentac
 - [ ] TQ-094 ❌ Potwierdzone testy tabletu
 - [ ] TQ-095 ❌ Udokumentowane testy terenowe
 - [x] TQ-096 Podpisana Alpha P7 (artefakt dostępny; migracja urządzenia niezweryfikowana)
-- [ ] TQ-097 🟡 Kompletne CI/CD (brak przebiegów P9)
+- [ ] TQ-097 🟡 CI P9 PASS dla bazowego commita; nowy artefakt debug QA do weryfikacji; wydanie stabilne otwarte
 - [ ] TQ-098 ❌ Wydanie 1.0
 
 ## Kolejność realizacji
 
-1. Zweryfikować P9 na emulatorze i urządzeniach, dokończyć grafikę, HUD i tablet.
-2. Zebrać wyniki wszystkich [17 scenariuszy P8](../tests/p8-field-validation.csv), w tym aktualizacji z zachowaniem danych.
-3. Zweryfikować fizyczny Waveshare po identyfikacji rewizji i kopii firmware.
-4. Ustalić sprzęt i niezależne zabezpieczenia skrzyni przed fizycznym uruchomieniem.
-5. Dopiero po spełnieniu bramek: beta i wydanie 1.0.
+P9 → P11 → P12 → P15 (QA programowe) → kandydat wydania Android. P8/P10/P13/P14 odłożone na później; pełne 1.0 pozostaje otwarte. Szczegóły: [ACTIVE-ROADMAP](ACTIVE-ROADMAP.md).

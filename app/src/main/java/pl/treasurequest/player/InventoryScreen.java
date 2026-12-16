@@ -1,6 +1,5 @@
 package pl.treasurequest.player;
 import android.app.*;
-import android.content.Context;
 import android.graphics.*;
 import android.os.Bundle;
 import android.view.*;
@@ -18,11 +17,12 @@ final class InventoryScreen extends Dialog {
   ScrollView scroll=new ScrollView(host);scroll.setBackgroundColor(theme.background);
   LinearLayout root=new LinearLayout(host);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(18),dp(20),dp(18),dp(20));scroll.addView(root);
   TextView title=text("Plecak odkrywcy",30,theme.gold);title.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);root.addView(title);
-  root.addView(text(GameHudState.keys(stage)+"/3 fragmenty klucza",16,theme.accent));
+  int earnedKeys=GameHudState.earnedKeys(pack!=null,stage);
+  root.addView(text(earnedKeys+"/3 fragmenty klucza",16,theme.accent));
   JSONArray missions=pack==null?null:pack.optJSONArray("missions");
   for(int i=0;i<3;i++){
-   boolean earned=pack!=null&&i<GameHudState.keys(stage);LinearLayout card=new LinearLayout(host);card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(12),dp(12),dp(12),dp(12));card.setBackground(ThemeStyle.panel(host,theme));
-   card.addView(new KeyIcon(host,earned),new LinearLayout.LayoutParams(dp(54),dp(54)));
+   boolean earned=i<earnedKeys;LinearLayout card=new LinearLayout(host);card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(12),dp(12),dp(12),dp(12));card.setBackground(ThemeStyle.panel(host,theme));
+   card.addView(new PixelSpriteView(host,earned?PixelIcons.Icon.KEY:PixelIcons.Icon.LOCK,earned?theme.gold:theme.text),new LinearLayout.LayoutParams(dp(54),dp(54)));
    LinearLayout detail=new LinearLayout(host);detail.setOrientation(LinearLayout.VERTICAL);detail.setPadding(dp(12),0,0,0);card.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
    detail.addView(text("Fragment "+(i+1),19,earned?theme.gold:theme.text));
    JSONObject m=missions==null?null:missions.optJSONObject(i);
@@ -31,13 +31,13 @@ final class InventoryScreen extends Dialog {
    detail.addView(text(note,14,theme.text));
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);root.addView(card,lp);
   }
-  root.addView(text(stage==4?"Wirtualny skarb zdobyty!":stage==3?"Wszystkie klucze zebrane. Odszukaj skrzynię.":"Zdobądź wszystkie fragmenty, aby dotrzeć do finału.",16,theme.text));
+  LinearLayout reward=new LinearLayout(host);reward.setGravity(Gravity.CENTER_VERTICAL);reward.setPadding(dp(12),dp(12),dp(12),dp(12));reward.setBackground(ThemeStyle.panel(host,theme));
+  boolean complete=pack!=null&&stage==4;
+  reward.addView(new PixelSpriteView(host,PixelIcons.Icon.CHEST,complete?theme.gold:theme.text),new LinearLayout.LayoutParams(dp(48),dp(48)));
+  TextView message=text(pack==null?"Wybierz przygodę, aby zdobywać skarby.":complete?"Wirtualny skarb zdobyty!":stage==3?"Wszystkie klucze zebrane. Odszukaj skrzynię.":"Zdobądź wszystkie fragmenty, aby dotrzeć do finału.",16,theme.text);
+  message.setPadding(dp(12),0,0,0);reward.addView(message,new LinearLayout.LayoutParams(0,-2,1));
+  LinearLayout.LayoutParams rewardLp=new LinearLayout.LayoutParams(-1,-2);rewardLp.topMargin=dp(12);rewardLp.bottomMargin=dp(12);root.addView(reward,rewardLp);
   Button close=new Button(host);close.setText("Wróć do wyprawy");close.setAllCaps(false);ThemeStyle.primary(close,theme);close.setOnClickListener(v->dismiss());root.addView(close,new LinearLayout.LayoutParams(-1,dp(52)));setContentView(scroll);
  }
  @Override protected void onStart(){super.onStart();if(getWindow()!=null)getWindow().setLayout(-1,-1);}
- private final class KeyIcon extends View {
-  private final Paint p=new Paint();private final boolean earned;
-  KeyIcon(Context c,boolean e){super(c);earned=e;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
-  @Override protected void onDraw(Canvas c){super.onDraw(c);float s=Math.min(getWidth(),getHeight())/64f;c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(s,s);p.setColor(earned?theme.gold:theme.grid);p.setStyle(Paint.Style.FILL);c.drawRect(-24,-12,-8,-8,p);c.drawRect(-28,-8,-24,8,p);c.drawRect(-24,8,-8,12,p);c.drawRect(-8,-8,-4,8,p);c.drawRect(-4,-4,28,4,p);c.drawRect(12,4,20,12,p);c.drawRect(24,4,28,8,p);c.restore();}
- }
 }
