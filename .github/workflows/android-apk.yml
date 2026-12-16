@@ -5,6 +5,9 @@ on:
     branches: [main, 'p7/**', 'p9/**']
 permissions:
   contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/p9/') }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,7 +27,7 @@ jobs:
       - name: GPS regression
         run: |
           mkdir -p build-test
-          javac -d build-test app/src/main/java/pl/treasurequest/player/GpsGate.java tests/GpsGateTest.java app/src/main/java/pl/treasurequest/player/RouteRules.java tests/RouteRulesTest.java app/src/main/java/pl/treasurequest/player/FieldRules.java tests/FieldRulesTest.java app/src/main/java/pl/treasurequest/player/GpsCalibration.java tests/GpsCalibrationTest.java app/src/main/java/pl/treasurequest/player/TeamWire.java tests/TeamWireTest.java app/src/main/java/pl/treasurequest/player/QuestEvents.java tests/QuestEventsTest.java app/src/main/java/pl/treasurequest/player/QuestTheme.java tests/QuestThemeTest.java app/src/main/java/pl/treasurequest/player/PixelMaterial.java tests/PixelMaterialTest.java app/src/main/java/pl/treasurequest/player/LauncherState.java tests/LauncherStateTest.java app/src/main/java/pl/treasurequest/player/CompanionWire.java tests/CompanionWireTest.java app/src/main/java/pl/treasurequest/player/LibraryRules.java tests/LibraryRulesTest.java app/src/main/java/pl/treasurequest/player/AdventureGraphics.java tests/AdventureGraphicsTest.java app/src/main/java/pl/treasurequest/player/AdventureScene.java tests/AdventureSceneTest.java tests/SceneStress.java app/src/main/java/pl/treasurequest/player/DemoRules.java tests/DemoRulesTest.java app/src/main/java/pl/treasurequest/player/CameraMissionRules.java tests/CameraMissionRulesTest.java app/src/main/java/pl/treasurequest/player/AdventureEngine.java tests/AdventureEngineTest.java app/src/main/java/pl/treasurequest/player/GameHudState.java tests/GameHudStateTest.java
+          javac -d build-test app/src/main/java/pl/treasurequest/player/GpsGate.java tests/GpsGateTest.java app/src/main/java/pl/treasurequest/player/RouteRules.java tests/RouteRulesTest.java app/src/main/java/pl/treasurequest/player/FieldRules.java tests/FieldRulesTest.java app/src/main/java/pl/treasurequest/player/GpsCalibration.java tests/GpsCalibrationTest.java app/src/main/java/pl/treasurequest/player/TeamWire.java tests/TeamWireTest.java app/src/main/java/pl/treasurequest/player/QuestEvents.java tests/QuestEventsTest.java app/src/main/java/pl/treasurequest/player/QuestTheme.java tests/QuestThemeTest.java app/src/main/java/pl/treasurequest/player/PixelMaterial.java tests/PixelMaterialTest.java app/src/main/java/pl/treasurequest/player/PixelIcons.java tests/PixelIconsTest.java app/src/main/java/pl/treasurequest/player/LauncherState.java tests/LauncherStateTest.java app/src/main/java/pl/treasurequest/player/CompanionWire.java tests/CompanionWireTest.java app/src/main/java/pl/treasurequest/player/LibraryRules.java tests/LibraryRulesTest.java app/src/main/java/pl/treasurequest/player/AdventureGraphics.java tests/AdventureGraphicsTest.java app/src/main/java/pl/treasurequest/player/AdventureScene.java tests/AdventureSceneTest.java tests/SceneStress.java app/src/main/java/pl/treasurequest/player/DemoRules.java tests/DemoRulesTest.java app/src/main/java/pl/treasurequest/player/CameraMissionRules.java tests/CameraMissionRulesTest.java app/src/main/java/pl/treasurequest/player/AdventureEngine.java tests/AdventureEngineTest.java app/src/main/java/pl/treasurequest/player/GameHudState.java tests/GameHudStateTest.java
           java -cp build-test pl.treasurequest.player.GpsGateTest
           java -cp build-test pl.treasurequest.player.RouteRulesTest
           java -cp build-test pl.treasurequest.player.FieldRulesTest
@@ -33,6 +36,7 @@ jobs:
           java -cp build-test pl.treasurequest.player.QuestEventsTest
           java -cp build-test pl.treasurequest.player.QuestThemeTest
           java -cp build-test pl.treasurequest.player.PixelMaterialTest
+          java -cp build-test pl.treasurequest.player.PixelIconsTest
           java -cp build-test pl.treasurequest.player.LauncherStateTest
           java -cp build-test pl.treasurequest.player.CompanionWireTest
           java -cp build-test pl.treasurequest.player.LibraryRulesTest
