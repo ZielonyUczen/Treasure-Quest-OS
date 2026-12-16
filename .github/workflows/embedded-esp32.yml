@@ -2,7 +2,7 @@ name: Treasure Quest ESP32 Firmware
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'p7/**']
+    branches: [main, 'p7/**', 'p9/**']
     paths:
       - 'firmware/**'
       - '.github/workflows/embedded-esp32.yml'
@@ -17,7 +17,7 @@ jobs:
       matrix:
         profile: [v1, v2]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Native core regression
         run: |
           cc -std=c11 -Wall -Wextra -Werror -Ifirmware/components/tq_core/include firmware/components/tq_core/tq_core.c firmware/tests/test_core.c -o /tmp/tq-core-test
@@ -47,7 +47,7 @@ jobs:
           cp firmware/README.md dist-esp32/
           cd dist-esp32
           sha256sum bootloader/bootloader.bin partition_table/partition-table.bin treasure_quest_embedded.bin flash_args flasher_args.json > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Treasure-Quest-P7.3-ESP32S3-${{ matrix.profile }}
           path: dist-esp32/

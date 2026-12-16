@@ -37,3 +37,5 @@ Decision: 2026-12-16. Baseline 69554ef323a0619ddebd4bdd51b40ae4d089e6ff, [CI run
 
 ## Workflow
 Each agent reads latest branch, claims one task with coordinator, writes tests and scoped patch in own worktree, reports SHA, files, test results and open risks. Coordinator reviews dependencies, merges sequentially and runs full CI. A6/A7 independently review outputs when a real agent runner is available. No agent may mark its own unverified work as PASS. For P11/P12 future stage branches add CI trigger and validate signing exclusion first, or integrate on existing P9 working branch. No automatic publication.
+
+CI maintenance: run all three workflow definitions on P9 to verify software-only compilation; P13/P14 physical work remains deferred. Hermes handoff: [HERMES-TEAM](HERMES-TEAM.md).

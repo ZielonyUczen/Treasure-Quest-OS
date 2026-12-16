@@ -36,3 +36,7 @@ Starsze dokumenty etapowe są zachowane jako historia decyzji: ich informacje o 
 ## Następny krok
 
 [Aktywna roadmapa i podział zadań](docs/ACTIVE-ROADMAP.md) oraz [instrukcje dla agentów](AGENTS.md). Kolejność: P9 → P11 → P12 → P15 (programowe QA) → kandydat wydania Android. P8, P10, P13 i P14 pozostają odłożone; nie deklarować pełnego 1.0 przed spełnieniem fizycznych bramek.
+
+## CI maintenance
+
+Node.js 24 actions retained; Android command-line tools pinned to 12266719 after the emulator startup failure in run 49773240970. All three workflows enabled for their relevant changes on P9. No physical hardware acceptance or stable signing on P9. See [Hermes team](docs/HERMES-TEAM.md).

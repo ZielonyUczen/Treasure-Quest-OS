@@ -18,6 +18,8 @@ Aktualizacja: 16.12.2026. Gałąź robocza P9; podstawa audytu kodu i dokumentac
 - P9: [run 49760499492](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49760499492) PASS (commit 69554ef323a0619ddebd4bdd51b40ae4d089e6ff): build, lint, regresje, emulator API 34 i polityka podpisu. Naprawiono konflikt instalacji APK po preflight; podpis stabilny celowo pominięty. Nie jest to wynik dla późniejszych commitów.
 - Decyzja właściciela: P8, P10, P13, P14 odłożone. Statusy wymagań nie są automatycznie zaliczane ani usuwane. [Aktywna roadmapa](ACTIVE-ROADMAP.md).
 
+- CI maintenance: run [49767905433](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49767905433) PASS including the shared inventory sprites. Node24 migration run [49773240970](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49773240970) passed build/lint/regressions but emulator exited before boot after the command-line tools default changed. Pin 12266719 (previous successful toolchain); rerun all three P9 workflows. New result pending; hardware builds are compilation/simulation only.
+
 ## Silnik gry — 10/10
 
 [Dokumentacja źródłowa](../P4.9-LAUNCHER.md)
