@@ -25,8 +25,12 @@ final class QuestLauncher extends ScrollView {
   setFillViewport(true);setBackgroundColor(theme.background);setClipToPadding(false);
   content=new LinearLayout(host);content.setOrientation(LinearLayout.VERTICAL);
   content.setPadding(dp(18),dp(24),dp(18),dp(24));addView(content,new ScrollView.LayoutParams(-1,-2));
-  TextView brand=label("TREASURE QUEST OS · PIXEL ADVENTURE",12,theme.accent);brand.setLetterSpacing(.14f);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);content.addView(brand);
-  TextView heading=label("Twoje przygody",32,theme.text);heading.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);space(content,heading,8);
+  LinearLayout brandRow=new LinearLayout(host);brandRow.setOrientation(LinearLayout.HORIZONTAL);brandRow.setGravity(Gravity.CENTER_VERTICAL);
+    brandRow.addView(new PixelSpriteView(host,PixelIcons.Icon.CHEST,theme.gold),new LinearLayout.LayoutParams(dp(30),dp(30)));
+    TextView brand=label("TREASURE QUEST OS · PIXEL ADVENTURE",13,theme.accent);brand.setLetterSpacing(.08f);brand.setTypeface(ThemeStyle.headingBold(host));
+    LinearLayout.LayoutParams brandParams=new LinearLayout.LayoutParams(-2,-2);brandParams.leftMargin=dp(10);brandRow.addView(brand,brandParams);
+    content.addView(brandRow,new LinearLayout.LayoutParams(-1,-2));
+    TextView heading=label("Twoje przygody",Typography.HEADING_SP,theme.text);heading.setTypeface(ThemeStyle.headingBold(host));space(content,heading,8);
   space(content,label("Odkrywaj świat. Rozwiązuj zagadki. Znajdź skarb.",15,theme.text),5);
   LinearLayout hero=new LinearLayout(host);hero.setOrientation(LinearLayout.VERTICAL);
   hero.setBackground(shape(theme.surface,20,0));hero.setClipToOutline(true);
@@ -64,10 +68,10 @@ final class QuestLauncher extends ScrollView {
   TextView footer=label("Dane lokalne • GPS • "+theme.title,12,theme.accent);footer.setGravity(Gravity.CENTER);space(content,footer,18);
  }
  private int dp(int n){return Math.round(n*host.getResources().getDisplayMetrics().density);}
- private TextView label(String text,int size,int color){TextView v=new TextView(host);v.setText(text);v.setTextSize(size);v.setTextColor(color);return v;}
+ private TextView label(String text,int size,int color){TextView v=new TextView(host);v.setText(text);v.setTextSize(size);v.setTextColor(color);v.setTypeface(ThemeStyle.body(host));return v;}
  private GradientDrawable shape(int color,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(0);d.setStroke(dp(2),stroke==0?theme.grid:stroke);return d;}
  private void space(LinearLayout parent,View view,int top){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(top);parent.addView(view,lp);}
- private void section(String title){TextView v=label(title,21,theme.text);v.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);space(menu,v,24);}
+ private void section(String title){TextView v=label(title,Typography.SECTION_SP,theme.text);v.setTypeface(ThemeStyle.headingBold(host));space(menu,v,24);}
  private Button button(String text,Action a,Select select){Button b=new Button(host);b.setAllCaps(false);b.setText(text);b.setTextSize(15);b.setMinHeight(dp(52));ThemeStyle.button(b,theme);b.setOnClickListener(v->select.select(a));return b;}
  private static PixelIcons.Icon sprite(Action action){
   switch(action){
