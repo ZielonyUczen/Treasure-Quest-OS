@@ -15,7 +15,8 @@
 Pixelify Sans jest licencjonowany na warunkach OFL-1.1, która pozwala na wbudowanie,
 redystrybucję i modyfikację w aplikacji (font nie jest sprzedawany osobno). Font zawiera
 pełny zestaw polskich diakrytyków: ą ć ę ł ń ó ś ź ż oraz wersje wielkie (U+0104–U+017F).
-Weryfikacja pokrycia cmap: 574 punkty kodowe w każdym wariancie, brak brakujących
+Weryfikacja pokrycia cmap: 543 punkty kodowe w wariancie regularnym (pomiar
+harnessu), bold pokrywa wszystkie 18 znaków polskie; brak brakujących
 znaków z listy polskiej (patrz `tests/FontTypographyTest.java`).
 
 ### Wymóg licencji
@@ -29,7 +30,8 @@ Fonty w `res/font` są wyłącznie plikami `.ttf`, aby AAPT2 je zaakceptował.
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 ```
 
-POTRZEBNE JAKO OSOBNY PLIK: `app/src/main/res/font/OFL.txt` (pełny tekst, patrz niżej).
+Licencja jest w `app/src/main/res/font/OFL.txt` (kopia dla AAPT2/dystrybucji) oraz
+w `docs/OFL-Pixelify-Sans.txt` (pełny tekst, patrz niżej).
 
 ## Pełny tekst OFL 1.1
 
