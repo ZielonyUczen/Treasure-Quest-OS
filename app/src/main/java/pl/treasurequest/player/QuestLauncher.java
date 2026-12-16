@@ -17,8 +17,11 @@ final class QuestLauncher extends ScrollView {
  private final Activity host;
  private final QuestTheme theme;
  private final LinearLayout content;
+ private LinearLayout menu;
+ private final boolean wide;
  QuestLauncher(Activity host,QuestTheme theme,String adventure,int stage,boolean hasPack,String team,Select select){
   super(host);this.host=host;this.theme=theme;
+  wide=host.getResources().getConfiguration().screenWidthDp>=720 && host.getResources().getConfiguration().screenHeightDp>=360;
   setFillViewport(true);setBackgroundColor(theme.background);setClipToPadding(false);
   content=new LinearLayout(host);content.setOrientation(LinearLayout.VERTICAL);
   content.setPadding(dp(18),dp(24),dp(18),dp(24));addView(content,new ScrollView.LayoutParams(-1,-2));
@@ -27,7 +30,7 @@ final class QuestLauncher extends ScrollView {
   space(content,label("Odkrywaj świat. Rozwiązuj zagadki. Znajdź skarb.",15,theme.text),5);
   LinearLayout hero=new LinearLayout(host);hero.setOrientation(LinearLayout.VERTICAL);
   hero.setBackground(shape(theme.surface,20,0));hero.setClipToOutline(true);
-  hero.addView(new AdventureCanvas(host,theme,false,adventure==null?42L:adventure.hashCode()),new LinearLayout.LayoutParams(-1,dp(150)));
+  hero.addView(new AdventureCanvas(host,theme,false,adventure==null?42L:adventure.hashCode()),new LinearLayout.LayoutParams(-1,dp(wide?230:150)));
   LinearLayout details=new LinearLayout(host);details.setOrientation(LinearLayout.VERTICAL);details.setPadding(dp(16),dp(14),dp(16),dp(16));hero.addView(details);
   TextView badge=label(hasPack?"TWOJA PRZYGODA":"TRYB OFFLINE",11,theme.accent);badge.setLetterSpacing(.12f);details.addView(badge);
   TextView title=label(hasPack?adventure:"Rozpocznij ekspedycję",23,theme.text);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);space(details,title,6);
@@ -40,7 +43,14 @@ final class QuestLauncher extends ScrollView {
   boolean resume=LauncherState.canContinue(hasPack,stage);
   Button primary=button(resume?"Kontynuuj przygodę  ›":"Rozpocznij nową grę  ›",resume?Action.CONTINUE:Action.NEW,select);
   ThemeStyle.primary(primary,theme);space(details,primary,16);
-  space(content,hero,22);
+  if(wide){
+   LinearLayout columns=new LinearLayout(host);columns.setOrientation(LinearLayout.HORIZONTAL);
+   columns.setGravity(Gravity.TOP);space(content,columns,22);
+   LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-2,2);left.rightMargin=dp(20);
+   columns.addView(hero,left);
+   menu=new LinearLayout(host);menu.setOrientation(LinearLayout.VERTICAL);
+   columns.addView(menu,new LinearLayout.LayoutParams(0,-2,3));
+  }else{space(content,hero,22);menu=content;}
   section("Graj i odkrywaj");
   row(select,new String[]{"▶","✦"},new String[]{"Przygoda testowa","Własny JSON"},new String[]{"Bez GPS · zagraj od razu","Kreator przygód offline"},new Action[]{Action.DEMO,Action.STUDIO},new boolean[]{true,true});
   row(select,new String[]{"＋","▶"},new String[]{"Nowa gra","Kontynuuj"},new String[]{"Utwórz lub importuj","Wróć do misji"},new Action[]{Action.NEW,Action.CONTINUE},new boolean[]{true,resume});
@@ -57,13 +67,38 @@ final class QuestLauncher extends ScrollView {
  private TextView label(String text,int size,int color){TextView v=new TextView(host);v.setText(text);v.setTextSize(size);v.setTextColor(color);return v;}
  private GradientDrawable shape(int color,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(0);d.setStroke(dp(2),stroke==0?theme.grid:stroke);return d;}
  private void space(LinearLayout parent,View view,int top){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(top);parent.addView(view,lp);}
- private void section(String title){TextView v=label(title,21,theme.text);v.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);space(content,v,24);}
+ private void section(String title){TextView v=label(title,21,theme.text);v.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);space(menu,v,24);}
  private Button button(String text,Action a,Select select){Button b=new Button(host);b.setAllCaps(false);b.setText(text);b.setTextSize(15);b.setMinHeight(dp(52));ThemeStyle.button(b,theme);b.setOnClickListener(v->select.select(a));return b;}
+ private static PixelIcons.Icon sprite(Action action){
+  switch(action){
+   case NEW:return PixelIcons.Icon.PLUS;
+   case CONTINUE:case DEMO:return PixelIcons.Icon.PLAY;
+   case STUDIO:return PixelIcons.Icon.QUILL;
+   case TEAM:return PixelIcons.Icon.TEAM;
+   case MAP:return PixelIcons.Icon.COMPASS;
+   case ACHIEVEMENTS:return PixelIcons.Icon.STAR;
+   case THEME:return PixelIcons.Icon.THEME;
+   case SETTINGS:return PixelIcons.Icon.GEAR;
+   case DEVICE:return PixelIcons.Icon.CHIP;
+   case LIBRARY:return PixelIcons.Icon.BOOK;
+   default:throw new AssertionError(action);
+  }
+ }
+ private static final class SpriteView extends View {
+  private final PixelIcons.Icon icon;
+  private final android.graphics.Paint paint=new android.graphics.Paint();
+  SpriteView(Activity host,PixelIcons.Icon icon,int color){super(host);this.icon=icon;paint.setColor(color);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
+  @Override protected void onDraw(android.graphics.Canvas c){
+   super.onDraw(c);int step=Math.min(getWidth(),getHeight())/8;if(step==0)return;
+   int left=(getWidth()-8*step)/2,top=(getHeight()-8*step)/2;
+   for(int y=0;y<8;y++)for(int x=0;x<8;x++)if(icon.at(x,y))c.drawRect(left+x*step,top+y*step,left+(x+1)*step,top+(y+1)*step,paint);
+  }
+ }
  private void row(Select select,String[] icons,String[] titles,String[] subtitles,Action[] actions,boolean[] enabled){
-  LinearLayout row=new LinearLayout(host);row.setOrientation(LinearLayout.HORIZONTAL);space(content,row,9);
+  LinearLayout row=new LinearLayout(host);row.setOrientation(LinearLayout.HORIZONTAL);space(menu,row,9);
   for(int i=0;i<titles.length;i++){
-   final Action action=actions[i];LinearLayout tile=new LinearLayout(host);tile.setOrientation(LinearLayout.VERTICAL);tile.setPadding(dp(12),dp(12),dp(12),dp(12));tile.setMinimumHeight(dp(110));tile.setBackground(shape(theme.surface,16,0));tile.setGravity(Gravity.CENTER_VERTICAL);
-   TextView icon=label(icons[i],25,theme.accent);tile.addView(icon);
+   final Action action=actions[i];LinearLayout tile=new LinearLayout(host);tile.setOrientation(LinearLayout.VERTICAL);tile.setPadding(dp(12),dp(12),dp(12),dp(12));tile.setMinimumHeight(dp(110));tile.setBackground(ThemeStyle.panel(host,theme));tile.setGravity(Gravity.CENTER_VERTICAL);
+   tile.addView(new SpriteView(host,sprite(action),theme.accent),new LinearLayout.LayoutParams(dp(32),dp(32)));
    TextView title=label(titles[i],16,theme.text);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);space(tile,title,4);
    space(tile,label(subtitles[i],12,theme.text),3);
    tile.setContentDescription(titles[i]+", "+subtitles[i]);tile.setFocusable(enabled[i]);tile.setClickable(enabled[i]);tile.setEnabled(enabled[i]);tile.setAlpha(enabled[i]?1f:.48f);
