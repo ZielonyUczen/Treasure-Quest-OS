@@ -38,7 +38,7 @@ public class AdventureUiTest {
  }
  @Test public void nativeDemoFullJourney()throws Exception{
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
-   onView(allOf(withText("Przygoda testowa"),isDisplayed())).perform(scrollTo(),click());
+   onView(allOf(withText("Przygoda testowa"),isDescendantOfA(isAssignableFrom(QuestLauncher.class)))).perform(scrollTo(),click());
    tap("Symuluj dojście do punktu");enter("błąd");tap("Sprawdź odpowiedź");
    onView(withText("Mam cztery nogi, ale nie chodzę. Co to jest?")).inRoot(isDialog()).perform(scrollTo()).check(matches(isDisplayed()));
    tap("Podpowiedź");onView(withText("Możesz przy mnie zjeść obiad.")).inRoot(isDialog()).perform(scrollTo()).check(matches(isDisplayed()));
@@ -57,9 +57,9 @@ public class AdventureUiTest {
   JSONObject p=StudioDraft.build(draft,"Test terenowy",QuestTheme.PIRATE,"Łatwy","Fabuła",false,words,new String[]{"text","text","text"},new String[]{"","",""},new String[]{"","",""},new double[][]{{51.50,-.1},{51.501,-.1},{51.502,-.1},{51.503,-.1},{51.504,-.1}});
   assertTrue(prefs.edit().putString("pack",p.toString()).putInt("index",2).commit());
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
-   onView(withText("Klucz 2/3 · MISJA 3")).perform(scrollTo()).check(matches(isDisplayed()));
+   onView(allOf(withText("Klucz 2/3 · MISJA 3"),isDescendantOfA(isAssignableFrom(QuestLauncher.class)))).perform(scrollTo()).check(matches(isDisplayed()));
    scenario.recreate();
-   onView(withText("Klucz 2/3 · MISJA 3")).perform(scrollTo()).check(matches(isDisplayed()));
+   onView(allOf(withText("Klucz 2/3 · MISJA 3"),isDescendantOfA(isAssignableFrom(QuestLauncher.class)))).perform(scrollTo()).check(matches(isDisplayed()));
    assertEquals(2,prefs.getInt("index",-1));capture("restored-launcher");
   }
  }
