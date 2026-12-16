@@ -246,6 +246,10 @@ public class MainActivity extends Activity implements LocationListener {
   boolean typing=phase==GameHudState.Phase.SOLVE,collect=phase==GameHudState.Phase.COLLECT;
   inventoryButton.setText("Plecak · "+GameHudState.keys(engine.stage())+"/3");
   missionHeading.setText(phase==GameHudState.Phase.SEARCH?"POSZUKIWANIE":phase==GameHudState.Phase.COLLECT?"PRZEDMIOT ODNALEZIONY":phase==GameHudState.Phase.TREASURE?"SKRZYNIA SKARBÓW":phase==GameHudState.Phase.COMPLETE?"WYPRAWA UKOŃCZONA":"DZIENNIK MISJI");
+  if(gameHud!=null){
+   gameHud.setGps(GameHudState.gpsLine(shownArrival,!engine.finished(),engine.finished()));
+   gameHud.tick(engine,pack,kind,now());
+  }
   if(puzzle&&gameHud!=null)gameHud.revealMission();
   answer.setVisibility(typing?View.VISIBLE:View.GONE);submit.setVisibility(puzzle&&(engine.stage()==3||typing||collect)?View.VISIBLE:View.GONE);
   hint.setVisibility(typing?View.VISIBLE:View.GONE);cameraButton.setVisibility(phase==GameHudState.Phase.SEARCH?View.VISIBLE:View.GONE);
