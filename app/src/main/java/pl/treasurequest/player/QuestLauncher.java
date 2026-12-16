@@ -42,7 +42,7 @@ final class QuestLauncher extends ScrollView {
   }
   boolean resume=LauncherState.canContinue(hasPack,stage);
   Button primary=button(resume?"Kontynuuj przygodę  ›":"Rozpocznij nową grę  ›",resume?Action.CONTINUE:Action.NEW,select);
-  primary.setBackground(shape(theme.accent,12,0));primary.setTextColor(theme.background);primary.setTypeface(Typeface.DEFAULT,Typeface.BOLD);space(details,primary,16);
+  ThemeStyle.primary(primary,theme);space(details,primary,16);
   space(content,hero,22);
   section("Graj i odkrywaj");
   row(select,new String[]{"＋","▶"},new String[]{"Nowa gra","Kontynuuj"},new String[]{"Utwórz lub importuj","Wróć do misji"},new Action[]{Action.NEW,Action.CONTINUE},new boolean[]{true,resume});
