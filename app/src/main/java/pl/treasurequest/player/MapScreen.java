@@ -85,20 +85,20 @@ final class MapScreen extends Dialog {
   goal=new Marker(map);goal.setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_BOTTOM);goal.setPosition(new GeoPoint(target[0],target[1]));goal.setTitle(stage==3?"Skarb":"Misja "+(stage+1));GradientDrawable targetDot=new GradientDrawable();targetDot.setShape(GradientDrawable.RECTANGLE);targetDot.setCornerRadius(dp(theme.radius));targetDot.setColor(theme.route);targetDot.setStroke(dp(2),Color.WHITE);targetDot.setSize(dp(26),dp(26));goal.setIcon(targetDot);goal.setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER);map.getOverlays().add(goal);
   player=new Marker(map);player.setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER);player.setTitle("Twoja pozycja GPS");
   GradientDrawable dot=new GradientDrawable();dot.setShape(GradientDrawable.OVAL);dot.setColor(theme.player);dot.setStroke(dp(2),Color.WHITE);dot.setSize(dp(22),dp(22));player.setIcon(dot);
-  LinearLayout top=new LinearLayout(host);top.setOrientation(LinearLayout.VERTICAL);top.setBackgroundColor(theme.background);
-  TextView heading=panel(theme.title.toUpperCase(Locale.ROOT)+" · MAPA",18);heading.setTextColor(theme.accent);top.addView(heading);gps=panel("GPS: oczekiwanie na pomiar",14);top.addView(gps);
+  LinearLayout top=new LinearLayout(host);top.setOrientation(LinearLayout.VERTICAL);top.setBackground(ThemeStyle.panel(host,theme));top.setPadding(dp(6),dp(6),dp(6),dp(6));
+  TextView heading=panel(theme.title.toUpperCase(Locale.ROOT)+" · MAPA",18);heading.setTextColor(theme.accent);heading.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);top.addView(heading);gps=panel("GPS: oczekiwanie na pomiar",14);top.addView(gps);
   summary=panel("Trasa: wybierz Wyznacz",13);top.addView(summary);
-  FrameLayout.LayoutParams topParams=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);frame.addView(top,topParams);
-  LinearLayout bottom=new LinearLayout(host);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setBackgroundColor(theme.background);
+  FrameLayout.LayoutParams topParams=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);topParams.setMargins(dp(10),dp(10),dp(10),0);frame.addView(top,topParams);
+  LinearLayout bottom=new LinearLayout(host);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setBackground(ThemeStyle.panel(host,theme));bottom.setPadding(dp(6),dp(6),dp(6),dp(6));
   LinearLayout row=new LinearLayout(host);
   button(row,"Zadania / radar",v->dismiss());button(row,"Wycentruj",v->recenter());
-  routeButton=button(row,"Wyznacz",v->askRoute());routeButton.setEnabled(false);bottom.addView(row);
+  routeButton=button(row,"Wyznacz",v->askRoute());ThemeStyle.primary(routeButton,theme);routeButton.setEnabled(false);bottom.addView(row);
   TextView credits=panel("© OpenStreetMap contributors · OSRM / FOSSGIS · Popraw mapę",11);
   credits.setOnClickListener(v->{try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.openstreetmap.org/copyright")));}catch(Exception ignored){}});
   bottom.addView(credits);
   TextView edit=panel("Popraw dane mapy (OpenStreetMap)",11);
   edit.setOnClickListener(v->{try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.openstreetmap.org/fixthemap")));}catch(Exception ignored){}});
-  bottom.addView(edit);frame.addView(bottom,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+  bottom.addView(edit);FrameLayout.LayoutParams bottomParams=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);bottomParams.setMargins(dp(10),0,dp(10),dp(10));frame.addView(bottom,bottomParams);
   setContentView(frame);
  }
  @Override protected void onStart(){super.onStart();Window w=getWindow();if(w!=null){w.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}map.onResume();}
