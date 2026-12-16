@@ -115,5 +115,16 @@ done
 adb_cmd exec-out screencap -p >qa-evidence/screen-preflight.png
 if [[ "$focused" != 1 ]]; then echo "::error::Application never acquired window focus in emulator preflight"; exit 1; fi
 echo "Application window focus confirmed; starting unchanged integration scenarios"
+# Preflight APK and the Gradle instrumentation installer can use different debug
+# certificates. Remove only the preflight app from this disposable CI emulator.
 adb_cmd shell am force-stop pl.treasurequest.player
+timeout --kill-after=5s 60s adb -s "$serial" uninstall pl.treasurequest.player | tee qa-evidence/preflight-uninstall.txt
+grep -Fxq Success qa-evidence/preflight-uninstall.txt
+# Fail closed if the package still exists; never suppress an uninstall failure.
+adb_cmd shell pm list packages pl.treasurequest.player >qa-evidence/packages-after-preflight.txt
+if grep -Eq '^package:pl\.treasurequest\.player\r?
+ qa-evidence/packages-after-preflight.txt; then
+  echo "::error::Preflight package still installed; refusing conflicting Gradle installation"
+  exit 1
+fi
 timeout --kill-after=15s 600s gradle --no-daemon :app:connectedDebugAndroidTest
