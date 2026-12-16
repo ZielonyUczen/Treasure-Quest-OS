@@ -1,0 +1,39 @@
+{
+  "schema_version": "0.1",
+  "coordinate_system": "simulation_pixels",
+  "title": "Tajemnica trzech kluczy",
+  "theme": "Explorer",
+  "difficulty": "Łatwy",
+  "navigation": "map",
+  "mode": "Tryb demonstracyjny",
+  "audio": false,
+  "missions": [
+    {
+      "x": 155,
+      "y": 65,
+      "q": "Mam cztery nogi, ale nie chodzę. Co to jest?",
+      "a": "stół",
+      "hint": "Możesz przy mnie zjeść obiad."
+    },
+    {
+      "x": 330,
+      "y": 112,
+      "q": "Ile boków ma trójkąt?",
+      "a": "3",
+      "hint": "Policz jego krawędzie."
+    },
+    {
+      "x": 490,
+      "y": 62,
+      "q": "Co pokazuje godziny, ale nie mówi?",
+      "a": "zegar",
+      "hint": "Ma wskazówki lub cyfry."
+    }
+  ],
+  "treasure": {
+    "x": 590,
+    "y": 107,
+    "physical": false,
+    "virtual": true
+  }
+}

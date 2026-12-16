@@ -2,7 +2,7 @@ name: Treasure Quest Chest Controller
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'p9/**']
     paths:
       - 'chest/**'
       - '.github/workflows/chest-controller.yml'
@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Native safety regression
         run: |
           cc -std=c11 -Wall -Wextra -Werror -Ichest/components/chest_core/include chest/components/chest_core/chest_core.c chest/tests/test_chest.c -o /tmp/chest-test
@@ -33,8 +33,10 @@ jobs:
           cp chest/README.md dist-chest/
           cd dist-chest
           sha256sum bootloader/bootloader.bin partition_table/partition-table.bin treasure_chest_controller.bin flash_args flasher_args.json > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Treasure-Quest-P6.1-C3-SIMULATION-ONLY
           path: dist-chest/
           if-no-files-found: error
+
+# Revalidate compilation on the shared P9 QR regression baseline; no physical acceptance.
