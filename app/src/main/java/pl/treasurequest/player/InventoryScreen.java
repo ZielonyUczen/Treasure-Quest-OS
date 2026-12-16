@@ -17,7 +17,7 @@ final class InventoryScreen extends Dialog {
   super.onCreate(b);requestWindowFeature(Window.FEATURE_NO_TITLE);
   ScrollView scroll=new ScrollView(host);scroll.setBackgroundColor(theme.background);
   LinearLayout root=new LinearLayout(host);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(18),dp(20),dp(18),dp(20));scroll.addView(root);
-  TextView title=text("Plecak odkrywcy",30,theme.gold);title.setTypeface(Typeface.DEFAULT_BOLD);root.addView(title);
+  TextView title=text("Plecak odkrywcy",30,theme.gold);title.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);root.addView(title);
   root.addView(text(GameHudState.keys(stage)+"/3 fragmenty klucza",16,theme.accent));
   JSONArray missions=pack==null?null:pack.optJSONArray("missions");
   for(int i=0;i<3;i++){
@@ -36,8 +36,8 @@ final class InventoryScreen extends Dialog {
  }
  @Override protected void onStart(){super.onStart();if(getWindow()!=null)getWindow().setLayout(-1,-1);}
  private final class KeyIcon extends View {
-  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);private final boolean earned;
+  private final Paint p=new Paint();private final boolean earned;
   KeyIcon(Context c,boolean e){super(c);earned=e;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
-  @Override protected void onDraw(Canvas c){super.onDraw(c);float s=Math.min(getWidth(),getHeight())/64f;c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(s,s);p.setColor(earned?theme.gold:theme.grid);p.setStrokeWidth(6);p.setStyle(Paint.Style.STROKE);c.drawCircle(-17,0,10,p);p.setStyle(Paint.Style.FILL);c.drawRoundRect(-8,-3,26,3,3,3,p);c.drawRect(13,0,19,11,p);c.drawRect(21,0,26,7,p);c.restore();}
+  @Override protected void onDraw(Canvas c){super.onDraw(c);float s=Math.min(getWidth(),getHeight())/64f;c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(s,s);p.setColor(earned?theme.gold:theme.grid);p.setStyle(Paint.Style.FILL);c.drawRect(-24,-12,-8,-8,p);c.drawRect(-28,-8,-24,8,p);c.drawRect(-24,8,-8,12,p);c.drawRect(-8,-8,-4,8,p);c.drawRect(-4,-4,28,4,p);c.drawRect(12,4,20,12,p);c.drawRect(24,4,28,8,p);c.restore();}
  }
 }
