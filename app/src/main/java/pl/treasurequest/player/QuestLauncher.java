@@ -12,7 +12,7 @@ import android.widget.TextView;
 
 /** P7.1: offline adventure catalogue-inspired launcher; existing actions unchanged. */
 final class QuestLauncher extends ScrollView {
- enum Action { NEW, CONTINUE, STUDIO, TEAM, MAP, ACHIEVEMENTS, THEME, SETTINGS, DEVICE, LIBRARY }
+ enum Action { NEW, CONTINUE, STUDIO, TEAM, MAP, ACHIEVEMENTS, THEME, SETTINGS, DEVICE, LIBRARY, DEMO }
  interface Select {void select(Action action);}
  private final Activity host;
  private final QuestTheme theme;
@@ -22,7 +22,7 @@ final class QuestLauncher extends ScrollView {
   setFillViewport(true);setBackgroundColor(theme.background);setClipToPadding(false);
   content=new LinearLayout(host);content.setOrientation(LinearLayout.VERTICAL);
   content.setPadding(dp(18),dp(24),dp(18),dp(24));addView(content,new ScrollView.LayoutParams(-1,-2));
-  TextView brand=label("TREASURE QUEST OS",12,theme.accent);brand.setLetterSpacing(.14f);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);content.addView(brand);
+  TextView brand=label("TREASURE QUEST OS · P7.4.1b DEMO",12,theme.accent);brand.setLetterSpacing(.14f);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);content.addView(brand);
   TextView heading=label("Twoje przygody",32,theme.text);heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);space(content,heading,8);
   space(content,label("Odkrywaj świat. Rozwiązuj zagadki. Znajdź skarb.",15,theme.text),5);
   LinearLayout hero=new LinearLayout(host);hero.setOrientation(LinearLayout.VERTICAL);
@@ -42,6 +42,7 @@ final class QuestLauncher extends ScrollView {
   ThemeStyle.primary(primary,theme);space(details,primary,16);
   space(content,hero,22);
   section("Graj i odkrywaj");
+  row(select,new String[]{"▶","✦"},new String[]{"Przygoda testowa","Własny JSON"},new String[]{"Bez GPS · zagraj od razu","Kreator przygód offline"},new Action[]{Action.DEMO,Action.STUDIO},new boolean[]{true,true});
   row(select,new String[]{"＋","▶"},new String[]{"Nowa gra","Kontynuuj"},new String[]{"Utwórz lub importuj","Wróć do misji"},new Action[]{Action.NEW,Action.CONTINUE},new boolean[]{true,resume});
   row(select,new String[]{"⌖","◎"},new String[]{"Mapy i radar","Multiplayer"},new String[]{"Nawigacja GPS","Drużyny i QR"},new Action[]{Action.MAP,Action.TEAM},new boolean[]{true,true});
   section("Twój świat");
