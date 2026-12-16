@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  */
 final class OfflineManifest {
     static final int SCHEMA_VERSION = 1;
-    private static final Pattern ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{2,79}");
+    static final Pattern ID = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{2,79}");
     private static final Pattern TOOL = Pattern.compile("[\\p{L}\\p{N} ._/-]{1,80}");
 
     final int schemaVersion;

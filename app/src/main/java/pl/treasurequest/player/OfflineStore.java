@@ -135,11 +135,11 @@ final class OfflineStore {
     }
 
     boolean delete(String packageId) {
-        if (packageId == null || packageId.isEmpty()) return false;
-        File target = new File(packagesDir(), packageId);
-        if (!target.exists()) return false;
-        return deleteRecursive(target);
-    }
+            if (packageId == null || !OfflineManifest.ID.matcher(packageId).matches()) return false;
+            File target = new File(packagesDir(), packageId);
+            if (!target.exists()) return false;
+            return deleteRecursive(target);
+        }
 
     private static boolean deleteRecursive(File f) {
         File[] children = f.listFiles();
