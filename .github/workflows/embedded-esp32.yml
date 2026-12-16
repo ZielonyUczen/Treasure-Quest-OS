@@ -1,0 +1,40 @@
+name: Treasure Quest ESP32 Firmware
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/**'
+      - '.github/workflows/embedded-esp32.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native core regression
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -Ifirmware/components/tq_core/include firmware/components/tq_core/tq_core.c firmware/tests/test_core.c -o /tmp/tq-core-test
+          /tmp/tq-core-test
+      - name: ESP-IDF build
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4.3
+          target: esp32s3
+          path: firmware
+      - name: Stage diagnostic firmware
+        run: |
+          mkdir -p dist-esp32/bootloader dist-esp32/partition_table
+          cp firmware/build/bootloader/bootloader.bin dist-esp32/bootloader/
+          cp firmware/build/partition_table/partition-table.bin dist-esp32/partition_table/
+          cp firmware/build/treasure_quest_embedded.bin firmware/build/flash_args firmware/build/flasher_args.json dist-esp32/
+          cp firmware/README.md dist-esp32/
+          cd dist-esp32
+          sha256sum bootloader/bootloader.bin partition_table/partition-table.bin treasure_quest_embedded.bin flash_args flasher_args.json > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Treasure-Quest-P5.1-ESP32S3-diagnostics
+          path: dist-esp32/
+          if-no-files-found: error
