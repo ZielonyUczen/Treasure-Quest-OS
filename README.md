@@ -1,4 +1,17 @@
-# Treasure Quest OS — P4.1 GPS + Android Alpha
+# Treasure Quest OS — P8 Field Validation
+
+**Status:** P7 Stable Signed Alpha; P8 walidacja na fizycznych urządzeniach (OPEN).
+
+- [Zielony workflow Android — run 49734809108](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49734809108), commit `b59db61180d054b297e6fb370b4c1747eb183708`: kompilacja, lint, GPS, integracja na emulatorze API 34 i bramka podpisu zakończyły się sukcesem.
+- Artefakty tego runu: `Treasure-Quest-OS-stable-signed-alpha` i `Treasure-Quest-QA-reports`. Przed instalacją zweryfikuj APK i zaufany pin podpisu.
+- [Plan P8 i kryteria odbioru](docs/P8-FIELD-VALIDATION.md) oraz [rejestr testów fizycznych](tests/p8-field-validation.csv).
+- Testy rzeczywistego GPS, kamery, telefonu/tabletu i aktualizacji z zachowaniem danych nie są jeszcze potwierdzone. Nie jest to wydanie 1.0.
+- [Bramka integracyjna P7.A.8](docs/P7.A.8-INTEGRATION-TESTING.md) i [misje QR](docs/P7.5-CAMERA-MISSIONS.md).
+
+## Dokumentacja historyczna P4.1
+
+Poniższy opis zachowano jako dokumentację historyczną prototypu. Informacje o braku kompilacji Androida i możliwościach P4.1 nie opisują aktualnego stanu P7/P8; instrukcje budowania i konfiguracji należy zweryfikować z bieżącym kodem i workflow. Do walidacji stosuj plan P8 powyżej.
+
 
 Rozszerzenie P4 przed firmware ESP32. Zachowano edytor, generator i eksport WGS84 0.3. Projekt Android to **kod źródłowy**, nie APK. Android Studio/SDK i Gradle nie są dostępne w środowisku, więc nie zbudowano ani nie uruchomiono aplikacji na Androidzie. Testowano samodzielny silnik Java i edytor w Chromium z symulowanymi odczytami.
 
