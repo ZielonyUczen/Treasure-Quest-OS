@@ -41,7 +41,7 @@ import javax.net.ssl.HttpsURLConnection;
 /** Full-window, optional online map. Only the current quest target is provided. */
 final class MapScreen extends Dialog {
  private static final String AGENT="TreasureQuestOS/0.3 (Android; private alpha)";
- private final Activity host; private final QuestTheme theme;
+ private final Activity host; private final QuestTheme theme; private final Runnable inventory;
  private final double[] start;
  private double[] target;
  private int stage;
@@ -55,9 +55,9 @@ final class MapScreen extends Dialog {
  private long lastRequest=-10000;
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
 
- MapScreen(Activity host,double[] start,double[] target,int stage,QuestTheme theme){
+ MapScreen(Activity host,double[] start,double[] target,int stage,QuestTheme theme,Runnable inventory){
   super(host,android.R.style.Theme_Material_NoActionBar);
-  this.host=host;this.theme=theme;this.start=start.clone();this.target=target.clone();this.stage=stage;
+  this.host=host;this.theme=theme;this.start=start.clone();this.target=target.clone();this.stage=stage;this.inventory=inventory;
  }
  private int dp(int n){return Math.round(n*host.getResources().getDisplayMetrics().density);}
  private TextView panel(String text,int size){
@@ -86,12 +86,12 @@ final class MapScreen extends Dialog {
   player=new Marker(map);player.setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER);player.setTitle("Twoja pozycja GPS");
   GradientDrawable dot=new GradientDrawable();dot.setShape(GradientDrawable.OVAL);dot.setColor(theme.player);dot.setStroke(dp(2),Color.WHITE);dot.setSize(dp(22),dp(22));player.setIcon(dot);
   LinearLayout top=new LinearLayout(host);top.setOrientation(LinearLayout.VERTICAL);top.setBackground(ThemeStyle.panel(host,theme));top.setPadding(dp(6),dp(6),dp(6),dp(6));
-  TextView heading=panel(theme.title.toUpperCase(Locale.ROOT)+" · MAPA",18);heading.setTextColor(theme.accent);heading.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);top.addView(heading);gps=panel("GPS: oczekiwanie na pomiar",14);top.addView(gps);
+  TextView heading=panel("EKSPEDYCJA · MAPA ŚWIATA",18);heading.setTextColor(theme.accent);heading.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);top.addView(heading);gps=panel("GPS: oczekiwanie na pomiar",14);top.addView(gps);
   summary=panel("Trasa: wybierz Wyznacz",13);top.addView(summary);
   FrameLayout.LayoutParams topParams=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);topParams.setMargins(dp(10),dp(10),dp(10),0);frame.addView(top,topParams);
   LinearLayout bottom=new LinearLayout(host);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setBackground(ThemeStyle.panel(host,theme));bottom.setPadding(dp(6),dp(6),dp(6),dp(6));
   LinearLayout row=new LinearLayout(host);
-  button(row,"Zadania / radar",v->dismiss());button(row,"Wycentruj",v->recenter());
+  button(row,"Kompas",v->dismiss());button(row,"Plecak",v->inventory.run());button(row,"Wycentruj",v->recenter());
   routeButton=button(row,"Wyznacz",v->askRoute());ThemeStyle.primary(routeButton,theme);routeButton.setEnabled(false);bottom.addView(row);
   TextView credits=panel("© OpenStreetMap contributors · OSRM / FOSSGIS · Popraw mapę",11);
   credits.setOnClickListener(v->{try{host.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.openstreetmap.org/copyright")));}catch(Exception ignored){}});
@@ -114,7 +114,7 @@ final class MapScreen extends Dialog {
    summary.setText("Nowa misja · wyznacz trasę");goal.setPosition(new GeoPoint(target[0],target[1]));goal.setTitle(stage==3?"Skarb":"Misja "+(stage+1));
   }
   fix=usable(l)?new Location(l):null;
-  gps.setText("KLUCZ "+Math.min(stage,3)+"/3 · "+(stage==3?"FINAŁ":"MISJA "+(stage+1))+"\n"+status);
+  gps.setText("KLUCZE "+GameHudState.keys(stage)+"/3 · "+(stage==3?"FINAŁ":"MISJA "+(stage+1))+"\n"+(fix==null?"Oczekiwanie na GPS":Math.round(GpsGate.distance(fix.getLatitude(),fix.getLongitude(),target[0],target[1]))+" m do celu · w linii prostej"));
   if(fix==null)map.getOverlays().remove(player);
   else {player.setPosition(new GeoPoint(fix.getLatitude(),fix.getLongitude()));if(!map.getOverlays().contains(player))map.getOverlays().add(player);
    if(!centeredOnFix){centeredOnFix=true;recenter();}}

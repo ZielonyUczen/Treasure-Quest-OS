@@ -1,0 +1,43 @@
+package pl.treasurequest.player;
+import android.app.*;
+import android.content.Context;
+import android.graphics.*;
+import android.os.Bundle;
+import android.view.*;
+import android.widget.*;
+import org.json.*;
+
+/** Inventory is derived from completed mission stages, not editable local counters. */
+final class InventoryScreen extends Dialog {
+ private final Activity host;private final QuestTheme theme;private final JSONObject pack;private final int stage;
+ InventoryScreen(Activity a,QuestTheme t,JSONObject p,int s){super(a,android.R.style.Theme_Material_NoActionBar);host=a;theme=t;pack=p;stage=s;}
+ private int dp(int n){return Math.round(n*host.getResources().getDisplayMetrics().density);}
+ private TextView text(String s,int size,int color){TextView v=new TextView(host);v.setText(s);v.setTextSize(size);v.setTextColor(color);return v;}
+ @Override protected void onCreate(Bundle b){
+  super.onCreate(b);requestWindowFeature(Window.FEATURE_NO_TITLE);
+  ScrollView scroll=new ScrollView(host);scroll.setBackgroundColor(theme.background);
+  LinearLayout root=new LinearLayout(host);root.setOrientation(1);root.setPadding(dp(18),dp(20),dp(18),dp(20));scroll.addView(root);
+  TextView title=text("Plecak odkrywcy",30,theme.gold);title.setTypeface(Typeface.DEFAULT_BOLD);root.addView(title);
+  root.addView(text(GameHudState.keys(stage)+"/3 fragmenty klucza",16,theme.accent));
+  JSONArray missions=pack==null?null:pack.optJSONArray("missions");
+  for(int i=0;i<3;i++){
+   boolean earned=pack!=null&&i<GameHudState.keys(stage);LinearLayout card=new LinearLayout(host);card.setOrientation(0);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(12),dp(12),dp(12),dp(12));card.setBackground(ThemeStyle.panel(host,theme));
+   card.addView(new KeyIcon(host,earned),new LinearLayout.LayoutParams(dp(54),dp(54)));
+   LinearLayout detail=new LinearLayout(host);detail.setOrientation(1);detail.setPadding(dp(12),0,0,0);card.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
+   detail.addView(text("Fragment "+(i+1),19,earned?theme.gold:theme.text));
+   JSONObject m=missions==null?null:missions.optJSONObject(i);
+   String note=earned?"Zdobyty":"Jeszcze nieodkryty";
+   if(earned&&m!=null&&CameraMissionRules.ITEM.equals(CameraMissions.type(m)))note="Znaleziono: "+m.optString("camera_clue");
+   detail.addView(text(note,14,theme.text));
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(12);root.addView(card,lp);
+  }
+  root.addView(text(stage==4?"Wirtualny skarb zdobyty!":stage==3?"Wszystkie klucze zebrane. Odszukaj skrzynię.":"Zdobądź wszystkie fragmenty, aby dotrzeć do finału.",16,theme.text));
+  Button close=new Button(host);close.setText("Wróć do wyprawy");close.setAllCaps(false);ThemeStyle.primary(close,theme);close.setOnClickListener(v->dismiss());root.addView(close,new LinearLayout.LayoutParams(-1,dp(52)));setContentView(scroll);
+ }
+ @Override protected void onStart(){super.onStart();if(getWindow()!=null)getWindow().setLayout(-1,-1);}
+ private final class KeyIcon extends View {
+  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);private final boolean earned;
+  KeyIcon(Context c,boolean e){super(c);earned=e;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
+  @Override protected void onDraw(Canvas c){super.onDraw(c);float s=Math.min(getWidth(),getHeight())/64f;c.save();c.translate(getWidth()/2f,getHeight()/2f);c.scale(s,s);p.setColor(earned?theme.gold:theme.grid);p.setStrokeWidth(6);p.setStyle(Paint.Style.STROKE);c.drawCircle(-17,0,10,p);p.setStyle(Paint.Style.FILL);c.drawRoundRect(-8,-3,26,3,3,3,p);c.drawRect(13,0,19,11,p);c.drawRect(21,0,26,7,p);c.restore();}
+ }
+}

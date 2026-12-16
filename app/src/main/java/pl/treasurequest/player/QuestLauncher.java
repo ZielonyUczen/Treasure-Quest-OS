@@ -22,7 +22,7 @@ final class QuestLauncher extends ScrollView {
   setFillViewport(true);setBackgroundColor(theme.background);setClipToPadding(false);
   content=new LinearLayout(host);content.setOrientation(LinearLayout.VERTICAL);
   content.setPadding(dp(18),dp(24),dp(18),dp(24));addView(content,new ScrollView.LayoutParams(-1,-2));
-  TextView brand=label("TREASURE QUEST OS · P7.4.1b DEMO",12,theme.accent);brand.setLetterSpacing(.14f);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);content.addView(brand);
+  TextView brand=label("TREASURE QUEST OS · P7.A.7",12,theme.accent);brand.setLetterSpacing(.14f);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);content.addView(brand);
   TextView heading=label("Twoje przygody",32,theme.text);heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);space(content,heading,8);
   space(content,label("Odkrywaj świat. Rozwiązuj zagadki. Znajdź skarb.",15,theme.text),5);
   LinearLayout hero=new LinearLayout(host);hero.setOrientation(LinearLayout.VERTICAL);

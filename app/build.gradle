@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'pl.treasurequest.player'
  compileSdk 35
- defaultConfig { applicationId 'pl.treasurequest.player'; minSdk 26; targetSdk 34; versionCode 15; versionName '1.5-p7-studio-alpha' }
+ defaultConfig { applicationId 'pl.treasurequest.player'; minSdk 26; targetSdk 34; versionCode 16; versionName '1.6-p7-world-alpha' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
