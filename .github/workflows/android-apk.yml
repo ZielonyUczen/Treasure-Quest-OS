@@ -2,7 +2,7 @@ name: Treasure Quest Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'p7/**']
 permissions:
   contents: read
 jobs:
@@ -40,12 +40,12 @@ jobs:
       - name: Verify and stage signed APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/Treasure-Quest-P6-Android-debug.apk
-          "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Treasure-Quest-P6-Android-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Treasure-Quest-P7-Android-debug.apk
+          "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Treasure-Quest-P7-Android-debug.apk
           cd dist
-          sha256sum Treasure-Quest-P6-Android-debug.apk > SHA256SUMS.txt
+          sha256sum Treasure-Quest-P7-Android-debug.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Treasure-Quest-P6-Android-debug
+          name: Treasure-Quest-P7-Android-debug
           path: dist/
           if-no-files-found: error
