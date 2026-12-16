@@ -121,9 +121,8 @@ adb_cmd shell am force-stop pl.treasurequest.player
 timeout --kill-after=5s 60s adb -s "$serial" uninstall pl.treasurequest.player | tee qa-evidence/preflight-uninstall.txt
 grep -Fxq Success qa-evidence/preflight-uninstall.txt
 # Fail closed if the package still exists; never suppress an uninstall failure.
-adb_cmd shell pm list packages pl.treasurequest.player >qa-evidence/packages-after-preflight.txt
-if grep -Eq '^package:pl\.treasurequest\.player\r?
- qa-evidence/packages-after-preflight.txt; then
+adb_cmd shell pm list packages pl.treasurequest.player | tr -d '\r' >qa-evidence/packages-after-preflight.txt
+if grep -Fxq 'package:pl.treasurequest.player' qa-evidence/packages-after-preflight.txt; then
   echo "::error::Preflight package still installed; refusing conflicting Gradle installation"
   exit 1
 fi
