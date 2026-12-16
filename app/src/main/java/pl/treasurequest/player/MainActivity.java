@@ -109,6 +109,7 @@ public class MainActivity extends Activity implements LocationListener {
    case NEW: newGameMenu();break;
    case CONTINUE: if(LauncherState.canContinue(pack!=null,index)){showGame();wanted=true;start();}break;
    case STUDIO: studioMenu();break;
+   case LIBRARY: libraryMenu();break;
    case TEAM: teamMenu();break;
    case MAP: if(pack==null||finished){Toast.makeText(this,"Najpierw wczytaj aktywną przygodę.",Toast.LENGTH_SHORT).show();break;}showGame();wanted=true;start();if(!unlocked){explorer=false;openMap();}break;
    case ACHIEVEMENTS: achievements();break;
@@ -140,6 +141,14 @@ public class MainActivity extends Activity implements LocationListener {
  private void confirmImport(){
   if(pack==null){pick();return;}
   new AlertDialog.Builder(this).setTitle("Import nowej przygody").setMessage("Import zastąpi obecną przygodę i postęp. W razie potrzeby najpierw wyeksportuj JSON.").setNegativeButton("Anuluj",null).setPositiveButton("Importuj",(d,w)->pick()).show();
+ }
+ private void libraryMenu(){
+  if(team!=null){Toast.makeText(this,"Najpierw opuść sesję drużyny.",Toast.LENGTH_SHORT).show();return;}
+  new AdventureLibrary(this,theme,pack,index,(raw,stage)->{
+   if(team!=null)throw new IllegalStateException("Najpierw opuść sesję.");
+   wanted=false;stop();returnToMap=false;load(raw,true);index=stage;finished=stage==4;unlocked=false;answer.setText("");gate.reset();calibration.resetStats();log.setLength(0);log.append("utc_ms,mission,accuracy_m,distance_m,age_ms,result,filter\n");showGame();
+   status.setText(finished?"Przygoda ukończona":"Wznów GPS, aby kontynuować.");if(!finished){wanted=true;start();}
+  }).show();
  }
  private void studioMenu(){
   new AlertDialog.Builder(this).setTitle("Adventure Studio").setItems(new String[]{"Kreator terenowy GPS","Import pakietu JSON","Eksport pakietu JSON"},(d,w)->{

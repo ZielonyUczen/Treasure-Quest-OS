@@ -15,7 +15,7 @@ import android.widget.TextView;
 
 /** P7.1: offline adventure catalogue-inspired launcher; existing actions unchanged. */
 final class QuestLauncher extends ScrollView {
- enum Action { NEW, CONTINUE, STUDIO, TEAM, MAP, ACHIEVEMENTS, THEME, SETTINGS, DEVICE }
+ enum Action { NEW, CONTINUE, STUDIO, TEAM, MAP, ACHIEVEMENTS, THEME, SETTINGS, DEVICE, LIBRARY }
  interface Select {void select(Action action);}
  private final Activity host;
  private final QuestTheme theme;
@@ -48,6 +48,7 @@ final class QuestLauncher extends ScrollView {
   row(select,new String[]{"＋","▶"},new String[]{"Nowa gra","Kontynuuj"},new String[]{"Utwórz lub importuj","Wróć do misji"},new Action[]{Action.NEW,Action.CONTINUE},new boolean[]{true,resume});
   row(select,new String[]{"⌖","◎"},new String[]{"Mapy i radar","Multiplayer"},new String[]{"Nawigacja GPS","Drużyny i QR"},new Action[]{Action.MAP,Action.TEAM},new boolean[]{true,true});
   section("Twój świat");
+  row(select,new String[]{"▤"},new String[]{"Biblioteka przygód"},new String[]{"Lokalne zapisy i postępy"},new Action[]{Action.LIBRARY},new boolean[]{true});
   row(select,new String[]{"✦","★"},new String[]{"Adventure Studio","Osiągnięcia"},new String[]{"Zaprojektuj przygodę","Twoje postępy"},new Action[]{Action.STUDIO,Action.ACHIEVEMENTS},new boolean[]{true,true});
   section("Dostosuj system");
   row(select,new String[]{"◈","⚙"},new String[]{"Motywy","Ustawienia"},new String[]{"Wybierz styl","Audio i diagnostyka"},new Action[]{Action.THEME,Action.SETTINGS},new boolean[]{true,true});
