@@ -19,4 +19,4 @@ Direction: original voxel/pixel-art adventure, inspired by block-building games;
 - Validate all themes, contrast, touch targets, TalkBack, rotation, large text, performance and full game flows on physical phone/tablet.
 - Build/lint/emulator test before release; no signed build from unreviewed branch. No claim of visual QA until screenshots inspected.
 
-Current state: CI started for P9; superseded P9 builds cancel automatically in updated workflow; no confirmed build result or visual verification yet. Stable signing step excluded on P9. P7 and P8 are unchanged.
+Current state: P9 build/lint/regressions passed in run 49754784199, but two instrumentation tests failed on window focus. CI repair adds explicit emulator readiness and focused app smoke launch, plus diagnostic evidence and bounded ActivityScenario focus checks. Verification pending; no stable signing on P9. P7 and P8 unchanged.

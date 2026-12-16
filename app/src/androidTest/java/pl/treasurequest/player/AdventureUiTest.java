@@ -28,6 +28,28 @@ public class AdventureUiTest {
   assertTrue(prefs.edit().clear().commit());
  }
  @After public void cleanup(){prefs.edit().clear().commit();}
+ private void awaitFocus(ActivityScenario<MainActivity> scenario,String name)throws Exception{
+  long deadline=android.os.SystemClock.elapsedRealtime()+30000L;
+  java.util.concurrent.atomic.AtomicBoolean focused=new java.util.concurrent.atomic.AtomicBoolean();
+  while(android.os.SystemClock.elapsedRealtime()<deadline){
+   scenario.onActivity(a->focused.set(a.hasWindowFocus()&&!a.getWindow().getDecorView().isLayoutRequested()));
+   if(focused.get())return;
+   android.os.SystemClock.sleep(250);
+  }
+  try{
+   capture("focus-timeout-"+name);
+   Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+   File dir=c.getExternalFilesDir("qa");
+   if(dir!=null){
+    dir.mkdirs();
+    try(InputStream in=new android.os.ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().getUiAutomation().executeShellCommand("dumpsys window"));
+        OutputStream out=new FileOutputStream(new File(dir,"window-focus-"+name+".txt"))){
+     byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);
+    }
+   }
+  }catch(Exception diagnostic){android.util.Log.e("TQ-QA","Could not capture focus diagnostics",diagnostic);}
+  fail("Activity did not gain stable window focus: "+name);
+ }
  private void tap(String label){onView(withText(label)).inRoot(isDialog()).perform(scrollTo(),click());}
  private void enter(String value){onView(isAssignableFrom(android.widget.EditText.class)).inRoot(isDialog()).perform(scrollTo(),replaceText(value));closeSoftKeyboard();}
  private void capture(String name)throws Exception{
@@ -38,6 +60,7 @@ public class AdventureUiTest {
  }
  @Test public void nativeDemoFullJourney()throws Exception{
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+   awaitFocus(scenario,"demo-launch");
    onView(allOf(withText("Przygoda testowa"),isDescendantOfA(isAssignableFrom(QuestLauncher.class)))).perform(scrollTo(),click());
    tap("Symuluj dojście do punktu");enter("błąd");tap("Sprawdź odpowiedź");
    onView(withText("Mam cztery nogi, ale nie chodzę. Co to jest?")).inRoot(isDialog()).perform(scrollTo()).check(matches(isDisplayed()));
@@ -57,8 +80,10 @@ public class AdventureUiTest {
   JSONObject p=StudioDraft.build(draft,"Test terenowy",QuestTheme.PIRATE,"Łatwy","Fabuła",false,words,new String[]{"text","text","text"},new String[]{"","",""},new String[]{"","",""},new double[][]{{51.50,-.1},{51.501,-.1},{51.502,-.1},{51.503,-.1},{51.504,-.1}});
   assertTrue(prefs.edit().putString("pack",p.toString()).putInt("index",2).commit());
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+   awaitFocus(scenario,"field-launch");
    onView(allOf(withText("Klucz 2/3 · MISJA 3"),isDescendantOfA(isAssignableFrom(QuestLauncher.class)))).perform(scrollTo()).check(matches(isDisplayed()));
    scenario.recreate();
+   awaitFocus(scenario,"field-recreate");
    onView(allOf(withText("Klucz 2/3 · MISJA 3"),isDescendantOfA(isAssignableFrom(QuestLauncher.class)))).perform(scrollTo()).check(matches(isDisplayed()));
    assertEquals(2,prefs.getInt("index",-1));capture("restored-launcher");
   }

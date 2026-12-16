@@ -15,7 +15,7 @@ Aktualizacja: 16.12.2026. Gałąź robocza P9; podstawa audytu kodu i dokumentac
 - [Firmware run 49710480970](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49710480970): PASS V1 i V2, regresja native i ESP-IDF build; wcześniejszy commit 1617ed3f30e70f4d856c28be32d71f5fecf9dfb3. Brak dowodu fizycznego LCD/dotyku/połączenia.
 - [Chest run 49704099744](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49704099744): success na main, commit 6c13742804da3e82b51fa51a7b8b8a22628161dd; symulacja, nie fizyczny mechanizm.
 - P8: plan i 17 scenariuszy; raport użytkownika o działaniu aplikacji bez indywidualnych wyników; nie oznaczamy wszystkich testów PASS.
-- P9: blokowy radar/kompas, tekstury, 10 ikon 8×8 i adaptacyjne menu; regresje PixelMaterialTest i PixelIconsTest w CI. Buildy uruchomione, wynik końcowy niepotwierdzony. Stabilne podpisywanie wyłączone na P9. Commit implementacji i CI: 521bef8b26f5ba86a607e43c27031af0a23ecc83. Brak wizualnego QA.
+- P9: latest pre-fix run [49754784199](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49754784199) passed build, lint and regressions; both UI tests failed with RootViewWithoutFocusException. All 11 P9 failures showed the same symptom. CI repair adds bounded app-focus preflight, lifecycle synchronization and failure diagnostics; no UI tests removed. Repair verification pending. Stable signing excluded on P9.
 
 ## Silnik gry — 10/10
 

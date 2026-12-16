@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main, 'p7/**', 'p9/**']
+    paths-ignore:
+      - '**/*.md'
 permissions:
   contents: read
 concurrency:
@@ -52,7 +54,9 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
       - name: Run Android emulator integration tests (API 34)
         timeout-minutes: 28
-        run: bash tools/qa-android-emulator.sh
+        run: |
+          bash -n tools/qa-android-emulator.sh
+          bash tools/qa-android-emulator.sh
       - name: Collect QA reports
         if: always()
         uses: actions/upload-artifact@v4
