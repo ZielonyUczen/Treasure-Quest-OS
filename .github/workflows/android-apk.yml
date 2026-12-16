@@ -15,15 +15,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
       - name: GPS regression
@@ -59,7 +59,7 @@ jobs:
           bash tools/qa-android-emulator.sh
       - name: Collect QA reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Treasure-Quest-QA-reports
           path: |
@@ -81,7 +81,7 @@ jobs:
           printf '%s\n' "QA only; debug certificate; not a stable upgrade. Back up existing data; do not uninstall the stable app to resolve signature conflicts." "Commit: $GITHUB_SHA" > dist-debug/README.txt
       - name: Upload QA-only debug APK
         if: startsWith(github.ref, 'refs/heads/p9/')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: Treasure-Quest-OS-P9-debug-QA
           path: dist-debug/
@@ -94,7 +94,7 @@ jobs:
           TQ_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TQ_ANDROID_KEYSTORE_PASSWORD }}
           TQ_ANDROID_CERT_SHA256: ${{ vars.TQ_ANDROID_CERT_SHA256 }}
         run: python3 tools/signing_policy.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.stable.outputs.published == 'true'
         with:
           name: Treasure-Quest-OS-stable-signed-alpha
