@@ -1,5 +1,5 @@
 package pl.treasurequest.player;
-import android.Manifest;import android.app.*;import android.content.*;import android.content.pm.PackageManager;import android.graphics.*;import android.location.*;import android.os.*;import android.speech.tts.TextToSpeech;import android.view.*;import android.widget.*;import org.json.*;import java.io.*;import java.nio.charset.StandardCharsets;import java.util.*;
+import android.Manifest;import android.app.*;import android.content.*;import android.content.pm.PackageManager;import android.graphics.*;import android.location.*;import android.os.*;import android.speech.tts.TextToSpeech;import android.view.*;import android.widget.*;import org.json.*;import java.io.*;import java.nio.charset.StandardCharsets;import java.text.SimpleDateFormat;import java.util.*;
 
 public class MainActivity extends Activity implements LocationListener {
  private final AdventureEngine engine=new AdventureEngine(); private Button cameraButton; private DemoStudio demoStudio; private CompanionLink companion; private FrameLayout shell; private QuestLauncher launcher; private boolean home; private QuestTheme theme=QuestTheme.EXPLORER; private LinearLayout themedRoot, missionCard; private LinearLayout toolsPanel; private Button toolsToggle; private LinearLayout keyTrack; private TextView themeLabel; private TeamSession team; private TextView teamStatus; private boolean teamReady; private final GpsCalibration calibration=new GpsCalibration(); private Location stablePoint; private FieldAdventure fieldWizard; private MapScreen fullMap; private boolean onlineMapApproved, returnToMap; private LocationManager lm; private TextView status,title,quest,progress; private EditText answer; private Button submit,hint; private AdventureRadarView map; private GameHud gameHud; private TextView missionHeading; private Button inventoryButton; private QuestAudio audio; private RewardScreen reward; private boolean active,tracking,wanted,explorer; private JSONObject pack; private JSONArray missions;  private Location last; private final StringBuilder log=new StringBuilder("utc_ms,mission,accuracy_m,distance_m,age_ms,result,filter\n"); private final Handler handler=new Handler(Looper.getMainLooper());
@@ -78,6 +78,82 @@ public class MainActivity extends Activity implements LocationListener {
  private void exportAdventure(){
   if(pack==null){Toast.makeText(this,"Najpierw wczytaj lub przygotuj przygodę.",Toast.LENGTH_SHORT).show();return;}
   Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"treasure-adventure.json");startActivityForResult(i,13);
+ }
+  private static final int REQ_BACKUP_EXPORT=21;
+ private static final int REQ_BACKUP_IMPORT=22;
+ private String backupExportPayload;
+ private BackupStore backupStore()throws IOException{return new BackupStore(new File(getFilesDir(),"backup").toPath());}
+ private long achievementKeys(){return getSharedPreferences("quest-achievements",0).getLong("keys",0);}
+ private long achievementCompleted(){return getSharedPreferences("quest-achievements",0).getLong("completed",0);}
+ private void backupExport(){
+  if(team!=null){Toast.makeText(this,"Najpierw opuść sesję drużyny.",Toast.LENGTH_SHORT).show();return;}
+  if(pack==null){Toast.makeText(this,"Najpierw wczytaj lub przygotuj przygodę.",Toast.LENGTH_SHORT).show();return;}
+  try{
+   String payload=BackupCodec.encode(pack.toString(),engine.stage(),achievementKeys(),achievementCompleted());
+   backupExportPayload=backupStore().create(payload);
+   Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+   i.setType("application/json");
+   i.addCategory(Intent.CATEGORY_OPENABLE);
+   i.putExtra(Intent.EXTRA_TITLE,"treasure-quest-backup-"+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date())+".json");
+   startActivityForResult(i,REQ_BACKUP_EXPORT);
+  }catch(Exception e){Toast.makeText(this,"Nie można utworzyć kopii: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+ }
+ private void exportBackupResult(int result,Intent data){
+  if(result!=RESULT_OK||data==null||data.getData()==null){Toast.makeText(this,backupExportPayload!=null?"Kopia jest zapisana w pamięci aplikacji.":"Nie udało się utworzyć kopii.",Toast.LENGTH_LONG).show();return;}
+  try(OutputStream out=getContentResolver().openOutputStream(data.getData())){
+   if(out==null)throw new IOException("Brak docelowego pliku");
+   out.write(backupExportPayload.getBytes(StandardCharsets.UTF_8));
+  }catch(Exception e){Toast.makeText(this,"Kopia jest w pamięci aplikacji, ale eksport do pliku nieudany: "+e.getMessage(),Toast.LENGTH_LONG).show();return;}
+  Toast.makeText(this,"Kopia zapisana w pliku.",Toast.LENGTH_SHORT).show();
+ }
+ private void backupImport(){
+  Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+  i.setType("*/*");
+  i.addCategory(Intent.CATEGORY_OPENABLE);
+  startActivityForResult(i,REQ_BACKUP_IMPORT);
+ }
+ private void importBackupResult(int result,Intent data){
+  if(result!=RESULT_OK||data==null||data.getData()==null)return;
+  try(InputStream in=getContentResolver().openInputStream(data.getData())){
+   if(in==null)throw new IOException("Brak pliku");
+   ByteArrayOutputStream buffer=new ByteArrayOutputStream();
+   byte[] chunk=new byte[8192];
+   int total=0,n;
+   while((n=in.read(chunk))!=-1){
+    total+=n;
+    if(total>BackupCodec.MAX_BYTES)throw new IOException("Kopia przekracza limit "+BackupCodec.MAX_BYTES+" bajtów");
+    buffer.write(chunk,0,n);
+   }
+   confirmBackupRestore(new String(buffer.toByteArray(), StandardCharsets.UTF_8));
+  }catch(Exception e){Toast.makeText(this,"Nie można odczytać kopii: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+ }
+ private void confirmBackupRestore(String raw){
+  if(team!=null){Toast.makeText(this,"Najpierw opuść sesję drużyny.",Toast.LENGTH_SHORT).show();return;}
+  BackupCodec.Snapshot snapshot;
+  try{snapshot=BackupCodec.parse(raw);}
+  catch(BackupException e){Toast.makeText(this,"Nie można przywrócić kopii: "+e.getMessage(),Toast.LENGTH_LONG).show();return;}
+  new AlertDialog.Builder(this).setTitle("Przywrócić kopię?").setMessage("Zastąpi bieżącą przygodę, postęp i osiągnięcia kopiami z "+snapshot.createdAt+".\n\nPrzygoda: "+snapshot.title()+"\nEtap: "+snapshot.stage+"\nOsiągnięcia: "+snapshot.keys+" kluczy, "+snapshot.completed+" ukończonych.\n\nOperacji nie można cofnąć.").setNegativeButton("Anuluj",null).setPositiveButton("Przywróć",(d,w)->{
+   try{
+    String previous=backupStore().restore(snapshot.json());
+    applyBackupSnapshot(snapshot);
+    Toast.makeText(this,previous==null?"Kopia przywrócona.":"Kopia przywrócona (poprzednia kopia zachowana).",Toast.LENGTH_LONG).show();
+   }catch(Exception e){Toast.makeText(this,"Nie przywrócono kopii: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+  }).show();
+ }
+ private void applyBackupSnapshot(BackupCodec.Snapshot snapshot)throws Exception{
+  load(snapshot.pack,true,snapshot.stage);
+  SharedPreferences achievements=getSharedPreferences("quest-achievements",0);
+  if(!achievements.edit().putLong("keys",snapshot.keys).putLong("completed",snapshot.completed).commit())throw new IOException("Nie można zapisać osiągnięć");
+  engine.revokeArrival();
+  calibration.resetStats();
+  stablePoint=null;
+  returnToMap=false;
+  if(fullMap!=null){fullMap.dismiss();fullMap=null;}
+  log.setLength(0);
+  log.append("utc_ms,mission,accuracy_m,distance_m,age_ms,result,filter\n");
+  if(home){updateHomeCard();}
+  else{showGame();wanted=true;start();}
+  status.setText(engine.finished()?"Przygoda przywrócona (ukończona)":"Przygoda przywrócona. Wznów GPS, aby kontynuować.");
  }
  private void openMap(){
   if(pack==null||engine.finished()||engine.arrived(now())){Toast.makeText(this,"Wczytaj przygodę lub zakończ bieżące zadanie.",Toast.LENGTH_SHORT).show();return;}
@@ -187,9 +263,9 @@ public class MainActivity extends Activity implements LocationListener {
   }).show();
  }
  private void settingsMenu(){
-  new AlertDialog.Builder(this).setTitle("Ustawienia").setItems(new String[]{"Audio i animacje","Motyw graficzny","Diagnostyka GPS","Eksport CSV","Informacje o wersji","Zaawansowane: kalibracja terenowa","Eksport przygody GPS","Zadania kamerowe QR"},(d,w)->{
+  new AlertDialog.Builder(this).setTitle("Ustawienia").setItems(new String[]{"Audio i animacje","Motyw graficzny","Diagnostyka GPS","Eksport CSV","Informacje o wersji","Zaawansowane: kalibracja terenowa","Eksport przygody GPS","Zadania kamerowe QR","Kopia zapasowa danych","Przywróć kopię zapasową"},(d,w)->{
    if(w==0)audio.settings();else if(w==1)chooseTheme();else if(w==2)new AlertDialog.Builder(this).setTitle("Jakość GPS").setMessage(calibration.summary()).setPositiveButton("OK",null).show();
-   else if(w==3)exportLog();else if(w==5){if(team==null){showGame();openFieldWizard();}else Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();}else if(w==6)exportAdventure();else if(w==7)cameraSetup();else new AlertDialog.Builder(this).setMessage("Treasure Quest OS P7.5 CAMERA\nAndroid · GPS · OSM · LAN\n© OpenStreetMap contributors (mapy)").setPositiveButton("OK",null).show();
+   else if(w==3)exportLog();else if(w==5){if(team==null){showGame();openFieldWizard();}else Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();}else if(w==6)exportAdventure();else if(w==7)cameraSetup();else if(w==8)backupExport();else if(w==9)backupImport();else new AlertDialog.Builder(this).setMessage("Treasure Quest OS P7.5 CAMERA\nAndroid · GPS · OSM · LAN\n© OpenStreetMap contributors (mapy)").setPositiveButton("OK",null).show();
   }).show();
  }
  private void recordReward(int before,int after){
@@ -221,7 +297,7 @@ public class MainActivity extends Activity implements LocationListener {
  private void importDemo(JSONObject demo,boolean edit){getPreferences(0).edit().putString("demo-draft",demo.toString()).apply();openDemo(edit,demo);}
  private void pick(){if(team!=null){Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();return;}Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,11);}
  private void exportLog(){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("text/csv");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"treasure-gps-test.csv");startActivityForResult(i,12);}
- @Override protected void onActivityResult(int r,int c,Intent i){super.onActivityResult(r,c,i);if(r==17){missionScanResult(c,i);return;}com.google.zxing.integration.android.IntentResult scanned=com.google.zxing.integration.android.IntentIntegrator.parseActivityResult(r,c,i);if(scanned!=null){if(scanned.getContents()!=null)confirmJoin(scanned.getContents());return;}if(c!=RESULT_OK||i==null||i.getData()==null){if(r==14)getPreferences(0).edit().remove("demo-export").apply();if(r==18)getPreferences(0).edit().remove("studio-export").apply();return;}try{if(r==18){String raw=getPreferences(0).getString("studio-export",null);if(raw==null)throw new IOException("Brak eksportu");try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(AdventurePack.parse(raw).json().toString(2).getBytes(StandardCharsets.UTF_8));}getPreferences(0).edit().remove("studio-export").apply();Toast.makeText(this,"JSON zapisany",Toast.LENGTH_SHORT).show();}else if(r==14){String raw=getPreferences(0).getString("demo-export",null);if(raw==null)throw new IOException("Brak eksportu");try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(DemoPack.parse(raw).toString(2).getBytes(StandardCharsets.UTF_8));}getPreferences(0).edit().remove("demo-export").apply();Toast.makeText(this,"JSON demo zapisany",Toast.LENGTH_SHORT).show();}else if(r==11||r==16||r==19){try(InputStream in=getContentResolver().openInputStream(i.getData())){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>1000000)throw new IOException("Pakiet zbyt duży");}String raw=new String(out.toByteArray(),StandardCharsets.UTF_8);AdventurePack candidate=AdventurePack.parse(raw);if(r==19){JSONObject draft=candidate.json();openStudio(draft,true);}else if(candidate.demo()){JSONObject demo=candidate.json();if(getPreferences(0).contains("demo-draft"))new AlertDialog.Builder(this).setTitle("Zastąpić szkic demo?").setMessage("Nowy pakiet zastąpi zapisany szkic demonstracyjny.").setNegativeButton("Anuluj",null).setPositiveButton("Importuj",(dd,ww)->importDemo(demo,r==16)).show();else importDemo(demo,r==16);}else if(r==16)throw new JSONException("To nie jest pakiet demo");else {load(candidate.json().toString(),true);showGame();wanted=true;start();}}}else if(r==12){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(log.toString().getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"CSV zapisany",Toast.LENGTH_SHORT).show();}else if(r==13&&pack!=null){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(pack.toString(2).getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"Pakiet JSON zapisany",Toast.LENGTH_SHORT).show();}}catch(Exception e){new AlertDialog.Builder(this).setMessage("Błąd: "+e.getMessage()).setPositiveButton("OK",null).show();}}
+ @Override protected void onActivityResult(int r,int c,Intent i){super.onActivityResult(r,c,i);if(r==21){exportBackupResult(c,i);return;}if(r==22){importBackupResult(c,i);return;}if(r==17){missionScanResult(c,i);return;}com.google.zxing.integration.android.IntentResult scanned=com.google.zxing.integration.android.IntentIntegrator.parseActivityResult(r,c,i);if(scanned!=null){if(scanned.getContents()!=null)confirmJoin(scanned.getContents());return;}if(c!=RESULT_OK||i==null||i.getData()==null){if(r==14)getPreferences(0).edit().remove("demo-export").apply();if(r==18)getPreferences(0).edit().remove("studio-export").apply();return;}try{if(r==18){String raw=getPreferences(0).getString("studio-export",null);if(raw==null)throw new IOException("Brak eksportu");try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(AdventurePack.parse(raw).json().toString(2).getBytes(StandardCharsets.UTF_8));}getPreferences(0).edit().remove("studio-export").apply();Toast.makeText(this,"JSON zapisany",Toast.LENGTH_SHORT).show();}else if(r==14){String raw=getPreferences(0).getString("demo-export",null);if(raw==null)throw new IOException("Brak eksportu");try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(DemoPack.parse(raw).toString(2).getBytes(StandardCharsets.UTF_8));}getPreferences(0).edit().remove("demo-export").apply();Toast.makeText(this,"JSON demo zapisany",Toast.LENGTH_SHORT).show();}else if(r==11||r==16||r==19){try(InputStream in=getContentResolver().openInputStream(i.getData())){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>1000000)throw new IOException("Pakiet zbyt duży");}String raw=new String(out.toByteArray(),StandardCharsets.UTF_8);AdventurePack candidate=AdventurePack.parse(raw);if(r==19){JSONObject draft=candidate.json();openStudio(draft,true);}else if(candidate.demo()){JSONObject demo=candidate.json();if(getPreferences(0).contains("demo-draft"))new AlertDialog.Builder(this).setTitle("Zastąpić szkic demo?").setMessage("Nowy pakiet zastąpi zapisany szkic demonstracyjny.").setNegativeButton("Anuluj",null).setPositiveButton("Importuj",(dd,ww)->importDemo(demo,r==16)).show();else importDemo(demo,r==16);}else if(r==16)throw new JSONException("To nie jest pakiet demo");else {load(candidate.json().toString(),true);showGame();wanted=true;start();}}}else if(r==12){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(log.toString().getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"CSV zapisany",Toast.LENGTH_SHORT).show();}else if(r==13&&pack!=null){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(pack.toString(2).getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"Pakiet JSON zapisany",Toast.LENGTH_SHORT).show();}}catch(Exception e){new AlertDialog.Builder(this).setMessage("Błąd: "+e.getMessage()).setPositiveButton("OK",null).show();}}
  private static double[] point(JSONArray a)throws JSONException{if(a.length()!=2)throw new JSONException("Punkt WGS84");double x=a.getDouble(0),y=a.getDouble(1);if(!GpsGate.valid(x,y))throw new JSONException("Nieprawidłowy GPS");return new double[]{x,y};}
  private void load(String raw,boolean save)throws JSONException{load(raw,save,0);}
  private void load(String raw,boolean save,int stage)throws JSONException{
