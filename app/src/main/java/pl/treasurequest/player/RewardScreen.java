@@ -24,10 +24,10 @@ final class RewardScreen extends Dialog {
  @Override protected void onCreate(Bundle b){
   super.onCreate(b);requestWindowFeature(Window.FEATURE_NO_TITLE);
   LinearLayout root=new LinearLayout(host);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(theme.background);int pad=Math.round(20*host.getResources().getDisplayMetrics().density);root.setPadding(pad,pad,pad,pad);
-  TextView title=new TextView(host);title.setText(QuestEvents.title(event,stage));title.setTextSize(26);title.setTextColor(theme.gold);title.setGravity(android.view.Gravity.CENTER);root.addView(title);
+  TextView title=new TextView(host);title.setText(QuestEvents.title(event,stage));title.setTextSize(30);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);title.setTextColor(theme.gold);title.setGravity(android.view.Gravity.CENTER);root.addView(title);
   graphic=new RewardView(host,event,stage,theme);graphic.setContentDescription(QuestEvents.title(event,stage));root.addView(graphic,new LinearLayout.LayoutParams(-1,0,1));
   TextView note=new TextView(host);note.setText(event==QuestEvents.Event.FINAL?"Ukończono przygodę · 3/3 klucze":stage==3?"Wszystkie klucze! Odszukaj skrzynię.":"Kolejna misja czeka.");note.setTextColor(theme.text);note.setGravity(android.view.Gravity.CENTER);note.setTextSize(18);root.addView(note);
-  Button next=new Button(host);next.setText(event==QuestEvents.Event.FINAL?"Zakończ":"Kontynuuj");next.setOnClickListener(v->dismiss());ThemeStyle.button(next,theme);root.addView(next);setContentView(root);
+  Button next=new Button(host);next.setText(event==QuestEvents.Event.FINAL?"Zakończ":"Kontynuuj");next.setOnClickListener(v->dismiss());next.setAllCaps(false);next.setMinHeight(Math.round(52*host.getResources().getDisplayMetrics().density));ThemeStyle.primary(next,theme);root.addView(next);setContentView(root);
  }
  @Override protected void onStart(){super.onStart();Window w=getWindow();if(w!=null)w.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);graphic.play(animate);}
  @Override protected void onStop(){if(graphic!=null)graphic.stop();super.onStop();}
@@ -43,7 +43,7 @@ final class RewardScreen extends Dialog {
   @Override protected void onDraw(Canvas c){
    super.onDraw(c);float size=Math.min(getWidth(),getHeight()),cx=getWidth()/2f,cy=getHeight()/2f;if(size<=0)return;
    c.save();c.translate(cx,cy);c.scale(size/320f,size/320f);
-   float t=progress;
+   float t=progress;fill(theme.surface);c.drawCircle(0,0,126,p);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(theme.grid);c.drawCircle(0,0,137,p);p.setStyle(Paint.Style.FILL);
    if(event==QuestEvents.Event.FINAL){
     fill(theme.chest);c.drawRoundRect(-94,-12,94,83,theme.radius,theme.radius,p);
     fill(theme.gold);c.drawRect(-94,20,94,30,p);c.drawRoundRect(-10,22,10,47,3,3,p);
