@@ -24,24 +24,25 @@ jobs:
       - name: GPS regression
         run: |
           mkdir -p build-test
-          javac -d build-test app/src/main/java/pl/treasurequest/player/GpsGate.java tests/GpsGateTest.java app/src/main/java/pl/treasurequest/player/RouteRules.java tests/RouteRulesTest.java app/src/main/java/pl/treasurequest/player/FieldRules.java tests/FieldRulesTest.java app/src/main/java/pl/treasurequest/player/GpsCalibration.java tests/GpsCalibrationTest.java app/src/main/java/pl/treasurequest/player/TeamWire.java tests/TeamWireTest.java
+          javac -d build-test app/src/main/java/pl/treasurequest/player/GpsGate.java tests/GpsGateTest.java app/src/main/java/pl/treasurequest/player/RouteRules.java tests/RouteRulesTest.java app/src/main/java/pl/treasurequest/player/FieldRules.java tests/FieldRulesTest.java app/src/main/java/pl/treasurequest/player/GpsCalibration.java tests/GpsCalibrationTest.java app/src/main/java/pl/treasurequest/player/TeamWire.java tests/TeamWireTest.java app/src/main/java/pl/treasurequest/player/QuestEvents.java tests/QuestEventsTest.java
           java -cp build-test pl.treasurequest.player.GpsGateTest
           java -cp build-test pl.treasurequest.player.RouteRulesTest
           java -cp build-test pl.treasurequest.player.FieldRulesTest
           java -cp build-test pl.treasurequest.player.GpsCalibrationTest
           java -cp build-test pl.treasurequest.player.TeamWireTest
+          java -cp build-test pl.treasurequest.player.QuestEventsTest
           node tests/gps-gate.test.cjs
       - name: Build debug APK and lint
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
       - name: Verify and stage signed APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/Treasure-Quest-P4.6-debug.apk
-          "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Treasure-Quest-P4.6-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Treasure-Quest-P4.7-debug.apk
+          "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Treasure-Quest-P4.7-debug.apk
           cd dist
-          sha256sum Treasure-Quest-P4.6-debug.apk > SHA256SUMS.txt
+          sha256sum Treasure-Quest-P4.7-debug.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Treasure-Quest-P4.6-debug
+          name: Treasure-Quest-P4.7-debug
           path: dist/
           if-no-files-found: error
