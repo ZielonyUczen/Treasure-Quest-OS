@@ -2,7 +2,7 @@ name: Treasure Quest ESP32 Firmware
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'p7/**']
     paths:
       - 'firmware/**'
       - '.github/workflows/embedded-esp32.yml'
@@ -26,6 +26,8 @@ jobs:
           /tmp/tq-geometry-test
           cc -std=c11 -Wall -Wextra -Werror -Ifirmware/components/tq_companion/include firmware/tests/test_companion.c -o /tmp/tq-companion-test
           /tmp/tq-companion-test
+          cc -std=c11 -Wall -Wextra -Werror -Ifirmware/components/tq_companion/include firmware/tests/test_ui_model.c -o /tmp/tq-ui-model-test
+          /tmp/tq-ui-model-test
       - name: Select explicit board profile
         run: |
           sed -i '/^CONFIG_TQ_BOARD_UNKNOWN=/d' firmware/sdkconfig.defaults
@@ -47,6 +49,6 @@ jobs:
           sha256sum bootloader/bootloader.bin partition_table/partition-table.bin treasure_quest_embedded.bin flash_args flasher_args.json > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Treasure-Quest-P6-ESP32S3-${{ matrix.profile }}
+          name: Treasure-Quest-P7.3-ESP32S3-${{ matrix.profile }}
           path: dist-esp32/
           if-no-files-found: error
