@@ -10,10 +10,12 @@ import org.json.*;
 
  /** Local sandbox. No LocationManager, team, companion or achievement access. */
 final class DemoStudio extends Dialog {
- interface Save {void save(JSONObject p,boolean export);}
- private final Activity host;private JSONObject pack;private QuestTheme theme;private final Save save;private final Runnable importFile;
+ interface Save {void save(JSONObject p,int action)throws Exception;}
+ interface Marker {void show(JSONObject mission);}
+ static final int DRAFT=0,EXPORT=1,PLAY=2;
+ private final Activity host;private JSONObject pack;private QuestTheme theme;private final Save save;private final Runnable importFile;private final Marker marker;private final boolean demo;
  private boolean edit,arrived;private int stage;private LinearLayout root;
- DemoStudio(Activity h,JSONObject p,boolean edit,Save save,Runnable importFile){super(h,android.R.style.Theme_Material_NoActionBar);host=h;pack=p;theme=QuestTheme.parse(p.optString("theme"));this.edit=edit;this.save=save;this.importFile=importFile;}
+ DemoStudio(Activity h,JSONObject p,boolean edit,Save save,Runnable importFile,Marker marker){super(h,android.R.style.Theme_Material_NoActionBar);host=h;pack=p;theme=QuestTheme.parse(p.optString("theme"));this.demo=DemoPack.isDemo(p);this.edit=edit||!demo;this.save=save;this.importFile=importFile;this.marker=marker;}
  private int dp(int n){return Math.round(n*host.getResources().getDisplayMetrics().density);}
  @Override protected void onCreate(Bundle b){super.onCreate(b);requestWindowFeature(Window.FEATURE_NO_TITLE);render();}
  @Override protected void onStart(){super.onStart();if(getWindow()!=null)getWindow().setLayout(-1,-1);}
@@ -24,35 +26,59 @@ final class DemoStudio extends Dialog {
  private void msg(String s){Toast.makeText(host,s,Toast.LENGTH_LONG).show();}
  private void render(){
   ScrollView scroll=new ScrollView(host);scroll.setFillViewport(true);scroll.setBackgroundColor(theme.background);root=new LinearLayout(host);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(16),dp(16),dp(16),dp(24));scroll.addView(root);setContentView(scroll);
-  add(root,button("‹ Menu główne",this::dismiss,false),0);
+  add(root,button("‹ Menu główne",this::closeEditor,false),0);
   add(root,label("TREASURE QUEST OS · P7",12,theme.accent,true),16);
   add(root,label(edit?"Adventure Studio":"Ekspedycja testowa",30,theme.text,true),5);
-  add(root,label("TRYB DEMO · bez GPS · tylko wirtualny skarb",13,theme.gold,true),5);
+  add(root,label(demo?"TRYB DEMO · bez GPS · tylko wirtualny skarb":"TRYB TERENOWY · GPS · zadania kamerowe",13,theme.gold,true),5);
   root.addView(new AdventureCanvas(host,theme,false,pack.optString("title").hashCode()),new LinearLayout.LayoutParams(-1,dp(150)));
   if(edit)editor();else game();
  }
  private EditText input(LinearLayout parent,String name,String value,int max,boolean single){
   add(parent,label(name,14,theme.text,true),9);EditText e=new EditText(host);e.setText(value);e.setSingleLine(single);if(!single)e.setMinLines(2);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});ThemeStyle.input(e,theme);add(parent,e,2);return e;
  }
- private void editor(){
-  LinearLayout card=card();add(root,card,12);add(card,label("1 · Wybierz świat i nazwę",20,theme.text,true),0);
-  EditText name=input(card,"Nazwa przygody",pack.optString("title"),100,true);
-  Spinner themes=new Spinner(host);String[] names=new String[QuestTheme.values().length];for(int i=0;i<names.length;i++)names[i]=QuestTheme.values()[i].title;
-  ArrayAdapter<String> adapter=new ArrayAdapter<>(host,android.R.layout.simple_spinner_item,names);adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);themes.setAdapter(adapter);themes.setSelection(theme.ordinal());add(card,themes,6);
-  add(card,label("Poziom trudności (opis)",14,theme.text,true),8);Spinner difficulty=new Spinner(host);String[] levels={"Łatwy","Średni","Trudny","Ekspert"};ArrayAdapter<String> da=new ArrayAdapter<>(host,android.R.layout.simple_spinner_item,levels);da.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);difficulty.setAdapter(da);for(int i=0;i<levels.length;i++)if(levels[i].equals(pack.optString("difficulty")))difficulty.setSelection(i);add(card,difficulty,5);
-  EditText[][] fields=new EditText[3][3];JSONArray a=pack.optJSONArray("missions");
-  for(int i=0;i<3;i++){LinearLayout mission=card();add(root,mission,12);add(mission,label("Misja "+(i+1)+" · klucz",20,theme.gold,true),0);JSONObject m=a.optJSONObject(i);
-   fields[i][0]=input(mission,"Zagadka",m.optString("q"),400,false);fields[i][1]=input(mission,"Odpowiedź",m.optString("a"),100,true);fields[i][2]=input(mission,"Podpowiedź",m.optString("hint"),400,false);
-  }
-  add(root,label("2 · Zapisz i uruchom. Punkty mapy demonstracyjnej są ustawiane automatycznie.",15,theme.text,false),12);
-  java.util.function.Consumer<Boolean> build=export->{try{String[][] data=new String[3][3];for(int i=0;i<3;i++)for(int j=0;j<3;j++)data[i][j]=fields[i][j].getText().toString();
-   JSONObject next=DemoPack.create(name.getText().toString(),QuestTheme.values()[themes.getSelectedItemPosition()],levels[difficulty.getSelectedItemPosition()],data);save.save(next,export);pack=next;theme=QuestTheme.parse(next.optString("theme"));if(!export){stage=0;arrived=false;edit=false;render();}
-  }catch(Exception e){msg("Sprawdź pola: "+e.getMessage());}};
-  add(root,button("Zapisz i zagraj",()->build.accept(false),true),10);add(root,button("Zapisz własny JSON",()->build.accept(true),false),6);
-  add(root,button("Wczytaj JSON demo",()->new AlertDialog.Builder(host).setMessage("Wczytanie zastąpi bieżący szkic demonstracyjny.").setNegativeButton("Anuluj",null).setPositiveButton("Wczytaj",(d,w)->importFile.run()).show(),false),6);
+ private void closeEditor(){if(!edit){dismiss();return;}new AlertDialog.Builder(host).setMessage("Zamknąć edytor? Niezapisane zmiany zostaną utracone.").setNegativeButton("Wróć",null).setPositiveButton("Zamknij",(x,y)->dismiss()).show();}
+ @Override public void onBackPressed(){closeEditor();}
+ private Spinner choices(LinearLayout root,String title,String[] values,int selected){
+  add(root,label(title,14,theme.text,true),8);Spinner s=new Spinner(host);ArrayAdapter<String> a=new ArrayAdapter<>(host,android.R.layout.simple_spinner_item,values);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setSelection(Math.max(0,selected));add(root,s,4);return s;
  }
+ private static int selected(String[] a,String value){for(int i=0;i<a.length;i++)if(a[i].equals(value))return i;return 0;}
+ private void coordinate(LinearLayout card,EditText[][] coords,int i,JSONArray value){
+  coords[i][0]=input(card,"Szerokość geograficzna (lat)",value==null?"":value.optString(0,""),24,true);
+  coords[i][1]=input(card,"Długość geograficzna (lon)",value==null?"":value.optString(1,""),24,true);
+  for(EditText e:coords[i])e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_SIGNED|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
+ }
+ private void editor(){
+  LinearLayout info=card();add(root,info,12);add(info,label("1 · Fabuła i świat",20,theme.gold,true),0);
+  EditText name=input(info,"Nazwa przygody",pack.optString("title"),100,true),story=input(info,"Wprowadzenie fabularne",pack.optString("story"),2000,false);
+  String[] names=new String[QuestTheme.values().length];for(int i=0;i<names.length;i++)names[i]=QuestTheme.values()[i].title;
+  Spinner themes=choices(info,"Motyw",names,theme.ordinal());
+  String[] levels={"Łatwy","Średni","Trudny","Ekspert"},types={"text","qr_clue","qr_item"};
+  Spinner difficulty=choices(info,"Trudność (opis)",levels,selected(levels,pack.optString("difficulty")));
+  CheckBox audio=new CheckBox(host);audio.setText("Narrator / audio w grze terenowej");audio.setTextColor(theme.text);audio.setChecked(!demo&&pack.optBoolean("audio",true));audio.setEnabled(!demo);add(info,audio,6);
+  EditText[][] fields=new EditText[3][3],coords=new EditText[5][2];EditText[] clues=new EditText[3];Spinner[] kinds=new Spinner[3];String[] tokens=new String[3];
+  if(!demo){LinearLayout start=card();add(root,start,12);add(start,label("2 · Punkt startowy",20,theme.gold,true),0);coordinate(start,coords,0,pack.optJSONArray("start"));}
+  JSONArray a=pack.optJSONArray("missions");
+  for(int i=0;i<3;i++){final int at=i;LinearLayout mission=card();add(root,mission,12);add(mission,label("Misja "+(i+1)+" · klucz",20,theme.gold,true),0);JSONObject m=a.optJSONObject(i);
+   if(!demo){coordinate(mission,coords,i+1,m.optJSONArray("location"));kinds[i]=choices(mission,"Typ zadania",new String[]{"Zagadka","Podpowiedź QR","Przedmiot QR"},selected(types,CameraMissions.type(m)));}
+   fields[i][0]=input(mission,"Zagadka / instrukcja",m.optString("q"),400,false);fields[i][1]=input(mission,"Odpowiedź",m.optString("a"),100,true);fields[i][2]=input(mission,"Podpowiedź",m.optString("hint"),400,false);
+   if(!demo){tokens[i]=m.optString("camera_token");clues[i]=input(mission,"Treść znaleziska QR",m.optString("camera_clue"),400,false);
+    add(mission,button("Pokaż znacznik QR",()->{if(kinds[at].getSelectedItemPosition()==0){msg("Wybierz typ zadania QR.");return;}try{tokens[at]=StudioDraft.marker(tokens[at]);marker.show(new JSONObject().put("camera_token",tokens[at]));}catch(Exception e){msg("Nie można pokazać znacznika.");}},false),6);
+   }
+  }
+  if(!demo){LinearLayout finish=card();add(root,finish,12);add(finish,label("Finał · punkt skarbu",20,theme.gold,true),0);coordinate(finish,coords,4,pack.optJSONObject("treasure").optJSONArray("location"));add(finish,label("Sprawdź trasę osobiście. Używaj dostępnych ścieżek i znaczników tylko za zgodą. QR nie steruje fizycznym zamkiem.",14,theme.text,false),6);}
+  java.util.function.IntConsumer build=action->{try{
+   String[][] data=new String[3][3];String[] type=new String[3],clue=new String[3];
+   for(int i=0;i<3;i++){for(int j=0;j<3;j++)data[i][j]=fields[i][j].getText().toString();type[i]=demo?"text":types[kinds[i].getSelectedItemPosition()];clue[i]=demo?"":clues[i].getText().toString();if(!"text".equals(type[i]))tokens[i]=StudioDraft.marker(tokens[i]);}
+   double[][] points=null;if(!demo){points=new double[5][2];for(int i=0;i<5;i++)for(int j=0;j<2;j++)points[i][j]=Double.parseDouble(coords[i][j].getText().toString().trim().replace(',','.'));}
+   JSONObject next=StudioDraft.build(pack,name.getText().toString(),QuestTheme.values()[themes.getSelectedItemPosition()],levels[difficulty.getSelectedItemPosition()],story.getText().toString(),!demo&&audio.isChecked(),data,type,clue,tokens,points);
+   if(action==PLAY&&!demo){new AlertDialog.Builder(host).setTitle("Rozpocząć grę terenową?").setMessage("Potwierdź, że sprawdziłeś trasę, masz zgodę na znaczniki i zapewnisz dzieciom opiekę dorosłego. Zastąpi to aktywną grę GPS.").setNegativeButton("Anuluj",null).setPositiveButton("Potwierdzam",(x,y)->deliver(next,action)).show();}else deliver(next,action);
+  }catch(Exception e){msg("Sprawdź pola: "+e.getMessage());}};
+  add(root,button("Zapisz szkic",()->build.accept(DRAFT),false),8);add(root,button("Eksportuj JSON 1.0",()->build.accept(EXPORT),false),6);add(root,button("Zapisz i zagraj",()->build.accept(PLAY),true),6);
+  add(root,button("Wczytaj inny JSON",()->new AlertDialog.Builder(host).setMessage("Niezapisane zmiany zostaną utracone po wczytaniu.").setNegativeButton("Anuluj",null).setPositiveButton("Wczytaj",(x,y)->importFile.run()).show(),false),6);
+ }
+ private void deliver(JSONObject next,int action){try{save.save(next,action);pack=next;if(action==DRAFT){msg("Szkic zapisany lokalnie.");}else if(action==PLAY){if(!demo)dismiss();else{theme=QuestTheme.parse(next.optString("theme"));stage=0;arrived=false;edit=false;render();}}}catch(Exception e){msg("Nie zapisano: "+e.getMessage());}}
  private void game(){
-  add(root,label(pack.optString("title"),25,theme.text,true),10);
+  add(root,label(pack.optString("title"),25,theme.text,true),10);if(stage==0&&!arrived&&!pack.optString("story").trim().isEmpty())add(root,label(pack.optString("story"),16,theme.text,false),5);
   LinearLayout progress=new LinearLayout(host);for(int i=0;i<4;i++){TextView t=label(i<3?"Klucz "+(i+1):"Skarb",12,i<stage?AdventureGraphics.ink(theme.gold):theme.text,true);t.setGravity(Gravity.CENTER);t.setPadding(0,dp(8),0,dp(8));t.setBackgroundColor(i<stage?theme.gold:theme.surface);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(0,0,dp(3),0);progress.addView(t,lp);}add(root,progress,10);
   root.addView(new MapPreview(host),new LinearLayout.LayoutParams(-1,dp(120)));
   LinearLayout mission=card();add(root,mission,10);
@@ -64,7 +90,7 @@ final class DemoStudio extends Dialog {
    TextView hint=label("",15,theme.gold,false);add(mission,hint,5);add(mission,button("Podpowiedź",()->hint.setText(m.optString("hint")),false),5);
   }
   add(root,button("Edytuj własną przygodę",()->{edit=true;render();},false),12);
-  add(root,button("Eksportuj JSON",()->save.save(pack,true),false),5);
+  add(root,button("Eksportuj JSON",()->{try{save.save(pack,EXPORT);}catch(Exception e){msg("Nie zapisano: "+e.getMessage());}},false),5);
  }
  private void advance(boolean correct){stage=DemoRules.next(stage,arrived,correct);arrived=false;render();}
  private final class MapPreview extends View{

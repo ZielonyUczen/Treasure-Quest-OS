@@ -59,17 +59,19 @@ public class MainActivity extends Activity implements LocationListener {
    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Zaproszenie — tylko dla drużyny").setView(body).setPositiveButton("Zamknij",null).create();dialog.show();
   }catch(Exception e){Toast.makeText(this,"Nie można wyświetlić QR.",Toast.LENGTH_SHORT).show();}
  }
- private void openFieldWizard(){
+ private void openFieldWizard(){openFieldWizard(false);}
+ private void openFieldWizard(boolean editAfter){
   if(team!=null){Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();return;}
   if(fieldWizard!=null&&fieldWizard.isShowing())return;
   engine.revokeArrival();calibration.clearStationary();stablePoint=null;
   fieldWizard=new FieldAdventure(this,theme,()->tracking?stablePoint:null,()->{calibration.clearStationary();stablePoint=null;},raw->{
+   if(editAfter){JSONObject draft=AdventurePack.parse(raw).json();if(!getPreferences(0).edit().putString("studio-field-draft",draft.toString()).commit())throw new JSONException("Nie można zapisać szkicu");handler.post(()->openStudio(draft,true));return;}
    load(raw,true);
    log.setLength(0);log.append("utc_ms,mission,accuracy_m,distance_m,age_ms,result,filter\n");
    returnToMap=false;engine.revokeArrival();calibration.resetStats();stablePoint=null;
    showGame();Toast.makeText(this,"Przygoda gotowa. Wróć do startu przed grą.",Toast.LENGTH_LONG).show();
   });
-  fieldWizard.setOnDismissListener(d->{fieldWizard=null;engine.revokeArrival();});
+  fieldWizard.setOnDismissListener(d->{fieldWizard=null;engine.revokeArrival();if(editAfter){wanted=false;stop();}});
   fieldWizard.show();
   if(!tracking){wanted=true;start();}
  }
@@ -147,14 +149,19 @@ public class MainActivity extends Activity implements LocationListener {
    JSONObject demo=supplied;
    if(demo==null&&edit){String stored=getPreferences(0).getString("demo-draft",null);if(stored!=null)demo=DemoPack.parse(stored);}
    if(demo==null)demo=DemoPack.sample(theme);
-   if(!home)showHome();
-   if(demoStudio!=null)demoStudio.dismiss();
-   demoStudio=new DemoStudio(this,demo,edit,(value,export)->{
-    getPreferences(0).edit().putString("demo-draft",value.toString()).apply();
-    if(export){getPreferences(0).edit().putString("demo-export",value.toString()).apply();Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"treasure-quest-demo.json");startActivityForResult(i,14);}
-   },()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,16);});
-   DemoStudio opened=demoStudio;opened.setOnDismissListener(d->{if(demoStudio==opened)demoStudio=null;});opened.show();
+   openStudio(demo,edit);
   }catch(Exception e){new AlertDialog.Builder(this).setMessage("Nie można otworzyć demo: "+e.getMessage()).setPositiveButton("OK",null).show();}
+ }
+ private void openStudio(JSONObject draft,boolean edit){
+  if(team!=null){Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();return;}
+  if(!home)showHome();if(demoStudio!=null)demoStudio.dismiss();
+  demoStudio=new DemoStudio(this,draft,edit,(value,action)->{
+   AdventurePack checked=AdventurePack.parse(value.toString());boolean simulation=checked.demo();JSONObject valid=checked.json();String key=simulation?"demo-draft":"studio-field-draft";
+   if(!getPreferences(0).edit().putString(key,valid.toString()).commit())throw new JSONException("Błąd zapisu szkicu");
+   if(action==DemoStudio.EXPORT){if(!getPreferences(0).edit().putString("studio-export",valid.toString()).commit())throw new JSONException("Błąd przygotowania eksportu");Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("application/json");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,simulation?"treasure-quest-demo.json":"treasure-quest-field.json");startActivityForResult(i,18);}
+   else if(action==DemoStudio.PLAY&&!simulation){load(valid.toString(),true);showGame();wanted=true;start();if(!valid.optString("story").trim().isEmpty()){new AlertDialog.Builder(this).setTitle(valid.optString("title")).setMessage(valid.optString("story")).setPositiveButton("Rozpocznij",null).show();speak(valid.optString("story"));}}
+  },()->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,19);},this::showMissionMarker);
+  DemoStudio opened=demoStudio;opened.setOnDismissListener(d->{if(demoStudio==opened)demoStudio=null;});opened.show();
  }
  private void confirmImport(){
   if(pack==null){pick();return;}
@@ -168,7 +175,17 @@ public class MainActivity extends Activity implements LocationListener {
    status.setText(engine.finished()?"Przygoda ukończona":"Wznów GPS, aby kontynuować.");if(!engine.finished()){wanted=true;start();}
   }).show();
  }
- private void studioMenu(){openDemo(true,null);}
+ private void studioMenu(){
+  if(team!=null){Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();return;}
+  new AlertDialog.Builder(this).setTitle("Adventure Studio").setItems(new String[]{"Demo bez GPS","Nowa trasa — wpisz współrzędne","Wznów szkic terenowy","Edytuj aktywną przygodę GPS","Zmierz trasę w terenie","Wczytaj pakiet JSON"},(d,w)->{
+   try{if(w==0)openDemo(true,null);else if(w==1)openStudio(StudioDraft.template(theme,true),true);
+    else if(w==2){String raw=getPreferences(0).getString("studio-field-draft",null);if(raw==null)Toast.makeText(this,"Brak zapisanego szkicu.",Toast.LENGTH_SHORT).show();else openStudio(AdventurePack.parse(raw).json(),true);}
+    else if(w==3){if(pack==null)Toast.makeText(this,"Brak aktywnej przygody GPS.",Toast.LENGTH_SHORT).show();else openStudio(new JSONObject(pack.toString()),true);}
+    else if(w==4)new AlertDialog.Builder(this).setMessage("Zakończenie pomiaru zastąpi zapisany szkic terenowy, ale nie aktywną grę.").setNegativeButton("Anuluj",null).setPositiveButton("Pomiar",(a,b)->{showGame();openFieldWizard(true);}).show();
+    else {Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,19);}
+   }catch(Exception e){Toast.makeText(this,"Nie można otworzyć szkicu: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+  }).show();
+ }
  private void settingsMenu(){
   new AlertDialog.Builder(this).setTitle("Ustawienia").setItems(new String[]{"Audio i animacje","Motyw graficzny","Diagnostyka GPS","Eksport CSV","Informacje o wersji","Zaawansowane: kalibracja terenowa","Eksport przygody GPS","Zadania kamerowe QR"},(d,w)->{
    if(w==0)audio.settings();else if(w==1)chooseTheme();else if(w==2)new AlertDialog.Builder(this).setTitle("Jakość GPS").setMessage(calibration.summary()).setPositiveButton("OK",null).show();
@@ -204,7 +221,7 @@ public class MainActivity extends Activity implements LocationListener {
  private void importDemo(JSONObject demo,boolean edit){getPreferences(0).edit().putString("demo-draft",demo.toString()).apply();openDemo(edit,demo);}
  private void pick(){if(team!=null){Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();return;}Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,11);}
  private void exportLog(){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("text/csv");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"treasure-gps-test.csv");startActivityForResult(i,12);}
- @Override protected void onActivityResult(int r,int c,Intent i){super.onActivityResult(r,c,i);if(r==17){missionScanResult(c,i);return;}com.google.zxing.integration.android.IntentResult scanned=com.google.zxing.integration.android.IntentIntegrator.parseActivityResult(r,c,i);if(scanned!=null){if(scanned.getContents()!=null)confirmJoin(scanned.getContents());return;}if(c!=RESULT_OK||i==null||i.getData()==null){if(r==14)getPreferences(0).edit().remove("demo-export").apply();return;}try{if(r==14){String raw=getPreferences(0).getString("demo-export",null);if(raw==null)throw new IOException("Brak eksportu");try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(DemoPack.parse(raw).toString(2).getBytes(StandardCharsets.UTF_8));}getPreferences(0).edit().remove("demo-export").apply();Toast.makeText(this,"JSON demo zapisany",Toast.LENGTH_SHORT).show();}else if(r==11||r==16){try(InputStream in=getContentResolver().openInputStream(i.getData())){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>1000000)throw new IOException("Pakiet zbyt duży");}String raw=new String(out.toByteArray(),StandardCharsets.UTF_8);AdventurePack candidate=AdventurePack.parse(raw);if(candidate.demo()){JSONObject demo=candidate.json();if(getPreferences(0).contains("demo-draft"))new AlertDialog.Builder(this).setTitle("Zastąpić szkic demo?").setMessage("Nowy pakiet zastąpi zapisany szkic demonstracyjny.").setNegativeButton("Anuluj",null).setPositiveButton("Importuj",(dd,ww)->importDemo(demo,r==16)).show();else importDemo(demo,r==16);}else if(r==16)throw new JSONException("To nie jest pakiet demo");else {load(candidate.json().toString(),true);showGame();wanted=true;start();}}}else if(r==12){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(log.toString().getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"CSV zapisany",Toast.LENGTH_SHORT).show();}else if(r==13&&pack!=null){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(pack.toString(2).getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"Pakiet JSON zapisany",Toast.LENGTH_SHORT).show();}}catch(Exception e){new AlertDialog.Builder(this).setMessage("Błąd: "+e.getMessage()).setPositiveButton("OK",null).show();}}
+ @Override protected void onActivityResult(int r,int c,Intent i){super.onActivityResult(r,c,i);if(r==17){missionScanResult(c,i);return;}com.google.zxing.integration.android.IntentResult scanned=com.google.zxing.integration.android.IntentIntegrator.parseActivityResult(r,c,i);if(scanned!=null){if(scanned.getContents()!=null)confirmJoin(scanned.getContents());return;}if(c!=RESULT_OK||i==null||i.getData()==null){if(r==14)getPreferences(0).edit().remove("demo-export").apply();if(r==18)getPreferences(0).edit().remove("studio-export").apply();return;}try{if(r==18){String raw=getPreferences(0).getString("studio-export",null);if(raw==null)throw new IOException("Brak eksportu");try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(AdventurePack.parse(raw).json().toString(2).getBytes(StandardCharsets.UTF_8));}getPreferences(0).edit().remove("studio-export").apply();Toast.makeText(this,"JSON zapisany",Toast.LENGTH_SHORT).show();}else if(r==14){String raw=getPreferences(0).getString("demo-export",null);if(raw==null)throw new IOException("Brak eksportu");try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(DemoPack.parse(raw).toString(2).getBytes(StandardCharsets.UTF_8));}getPreferences(0).edit().remove("demo-export").apply();Toast.makeText(this,"JSON demo zapisany",Toast.LENGTH_SHORT).show();}else if(r==11||r==16||r==19){try(InputStream in=getContentResolver().openInputStream(i.getData())){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>1000000)throw new IOException("Pakiet zbyt duży");}String raw=new String(out.toByteArray(),StandardCharsets.UTF_8);AdventurePack candidate=AdventurePack.parse(raw);if(r==19){JSONObject draft=candidate.json();openStudio(draft,true);}else if(candidate.demo()){JSONObject demo=candidate.json();if(getPreferences(0).contains("demo-draft"))new AlertDialog.Builder(this).setTitle("Zastąpić szkic demo?").setMessage("Nowy pakiet zastąpi zapisany szkic demonstracyjny.").setNegativeButton("Anuluj",null).setPositiveButton("Importuj",(dd,ww)->importDemo(demo,r==16)).show();else importDemo(demo,r==16);}else if(r==16)throw new JSONException("To nie jest pakiet demo");else {load(candidate.json().toString(),true);showGame();wanted=true;start();}}}else if(r==12){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(log.toString().getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"CSV zapisany",Toast.LENGTH_SHORT).show();}else if(r==13&&pack!=null){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(pack.toString(2).getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"Pakiet JSON zapisany",Toast.LENGTH_SHORT).show();}}catch(Exception e){new AlertDialog.Builder(this).setMessage("Błąd: "+e.getMessage()).setPositiveButton("OK",null).show();}}
  private static double[] point(JSONArray a)throws JSONException{if(a.length()!=2)throw new JSONException("Punkt WGS84");double x=a.getDouble(0),y=a.getDouble(1);if(!GpsGate.valid(x,y))throw new JSONException("Nieprawidłowy GPS");return new double[]{x,y};}
  private void load(String raw,boolean save)throws JSONException{load(raw,save,0);}
  private void load(String raw,boolean save,int stage)throws JSONException{
