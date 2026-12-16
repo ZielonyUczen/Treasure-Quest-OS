@@ -2,24 +2,24 @@ package pl.treasurequest.player;
 import android.Manifest;import android.app.*;import android.content.*;import android.content.pm.PackageManager;import android.graphics.*;import android.location.*;import android.os.*;import android.speech.tts.TextToSpeech;import android.view.*;import android.widget.*;import org.json.*;import java.io.*;import java.nio.charset.StandardCharsets;import java.util.*;
 
 public class MainActivity extends Activity implements LocationListener {
- private QuestTheme theme=QuestTheme.EXPLORER; private LinearLayout themedRoot; private TextView themeLabel; private TeamSession team; private TextView teamStatus; private boolean teamReady; private final GpsCalibration calibration=new GpsCalibration(); private Location stablePoint; private FieldAdventure fieldWizard; private MapScreen fullMap; private boolean onlineMapApproved, returnToMap; private LocationManager lm; private TextView status,title,quest,progress; private EditText answer; private Button submit,hint; private RouteView map; private QuestAudio audio; private RewardScreen reward; private boolean active,tracking,wanted,unlocked,finished,explorer; private int index; private JSONObject pack; private JSONArray missions; private final GpsGate gate=new GpsGate(); private Location last; private final StringBuilder log=new StringBuilder("utc_ms,mission,accuracy_m,distance_m,age_ms,result,filter\n"); private final Handler handler=new Handler(Looper.getMainLooper());
+ private FrameLayout shell; private QuestLauncher launcher; private boolean home; private QuestTheme theme=QuestTheme.EXPLORER; private LinearLayout themedRoot; private TextView themeLabel; private TeamSession team; private TextView teamStatus; private boolean teamReady; private final GpsCalibration calibration=new GpsCalibration(); private Location stablePoint; private FieldAdventure fieldWizard; private MapScreen fullMap; private boolean onlineMapApproved, returnToMap; private LocationManager lm; private TextView status,title,quest,progress; private EditText answer; private Button submit,hint; private RouteView map; private QuestAudio audio; private RewardScreen reward; private boolean active,tracking,wanted,unlocked,finished,explorer; private int index; private JSONObject pack; private JSONArray missions; private final GpsGate gate=new GpsGate(); private Location last; private final StringBuilder log=new StringBuilder("utc_ms,mission,accuracy_m,distance_m,age_ms,result,filter\n"); private final Handler handler=new Handler(Looper.getMainLooper());
  private final Runnable tick=new Runnable(){public void run(){if(tracking&&last!=null&&SystemClock.elapsedRealtime()-last.getElapsedRealtimeNanos()/1000000>GpsGate.MAX_AGE){gate.reset();calibration.resetTrack();stablePoint=null;status.setText("GPS: brak świeżego pomiaru");last=null;map.invalidate();syncMap();}if(fieldWizard!=null&&fieldWizard.isShowing())fieldWizard.updateFix();handler.postDelayed(this,1000);}};
- @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);lm=(LocationManager)getSystemService(LOCATION_SERVICE); theme=QuestTheme.parse(getPreferences(0).getString("theme_override","Explorer"));LinearLayout root=new LinearLayout(this);themedRoot=root;root.setOrientation(LinearLayout.VERTICAL);root.setPadding(20,24,20,12);root.setBackgroundColor(Color.rgb(17,29,34));title=label("TREASURE QUEST · GPS ALPHA",22);root.addView(title); status=label("Wczytaj przygodę i uruchom GPS",15);root.addView(status);progress=label("Klucz 0/3",16);root.addView(progress);map=new RouteView();root.addView(map,new LinearLayout.LayoutParams(-1,0,1));LinearLayout controls=new LinearLayout(this);button(controls,"Import JSON",v->pick());button(controls,"GPS start/stop",v->{if(wanted){wanted=false;stop();status.setText("GPS wyłączony");}else {wanted=true;start();if(pack!=null&&!finished&&index==0)audio.event(QuestEvents.Event.START,index,null,audioAllowed());}});button(controls,"Mapa",v->{explorer=false;openMap();});button(controls,"Radar",v->{explorer=true;returnToMap=false;map.invalidate();});root.addView(controls);LinearLayout actions=new LinearLayout(this);button(actions,"Eksport CSV",v->exportLog());button(actions,"Reset gry",v->{if(team!=null){Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();return;}index=0;finished=unlocked=false;gate.reset();refresh();});root.addView(actions);LinearLayout organiser=new LinearLayout(this);button(organiser,"Przygoda testowa",v->openFieldWizard());button(organiser,"Eksport gry JSON",v->exportAdventure());button(organiser,"Jakość GPS",v->new AlertDialog.Builder(this).setTitle("Diagnostyka GPS").setMessage(calibration.summary()+"\nFiltr pozycji nie zmienia progów zagadek.").setPositiveButton("OK",null).show());root.addView(organiser);LinearLayout multiplayer=new LinearLayout(this);button(multiplayer,"Drużyna / QR",v->teamMenu());button(multiplayer,"Audio / animacje",v->audio.settings());button(multiplayer,"Motyw",v->chooseTheme());root.addView(multiplayer);teamStatus=label("Tryb solo",12);root.addView(teamStatus);themeLabel=label("",12);root.addView(themeLabel);quest=label("Wybierz pakiet WGS84 z edytora P4.",17);root.addView(quest);answer=new EditText(this);answer.setSingleLine(true);answer.setHint("Odpowiedź");root.addView(answer);LinearLayout puzzles=new LinearLayout(this);submit=button(puzzles,"Sprawdź",v->solve());hint=button(puzzles,"Podpowiedź",v->{if(unlocked&&index<3){try{String s=mission().getString("hint");quest.setText(mission().getString("q")+"\n"+s);speak(s);}catch(Exception ignored){}}});root.addView(puzzles);setContentView(root);applyTheme();audio=new QuestAudio(this);handler.post(tick);try{String saved=getPreferences(0).getString("pack",null);if(saved!=null){int oldIndex=getPreferences(0).getInt("index",0);load(saved,false);index=Math.max(0,Math.min(4,oldIndex));finished=index==4;refresh();}}catch(Exception ignored){}refresh();}
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);lm=(LocationManager)getSystemService(LOCATION_SERVICE); theme=QuestTheme.parse(getPreferences(0).getString("theme_override","Explorer"));LinearLayout root=new LinearLayout(this);themedRoot=root;root.setOrientation(LinearLayout.VERTICAL);root.setPadding(20,24,20,12);root.setBackgroundColor(Color.rgb(17,29,34));title=label("TREASURE QUEST · GPS ALPHA",22);LinearLayout nav=new LinearLayout(this);button(nav,"Menu główne",v->showHome());root.addView(nav);root.addView(title); status=label("Wczytaj przygodę i uruchom GPS",15);root.addView(status);progress=label("Klucz 0/3",16);root.addView(progress);map=new RouteView();root.addView(map,new LinearLayout.LayoutParams(-1,0,1));LinearLayout controls=new LinearLayout(this);button(controls,"Import JSON",v->pick());button(controls,"GPS start/stop",v->{if(wanted){wanted=false;stop();status.setText("GPS wyłączony");}else {wanted=true;start();if(pack!=null&&!finished&&index==0)audio.event(QuestEvents.Event.START,index,null,audioAllowed());}});button(controls,"Mapa",v->{explorer=false;openMap();});button(controls,"Radar",v->{explorer=true;returnToMap=false;map.invalidate();});root.addView(controls);LinearLayout actions=new LinearLayout(this);button(actions,"Eksport CSV",v->exportLog());button(actions,"Reset gry",v->{if(team!=null){Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();return;}index=0;finished=unlocked=false;gate.reset();refresh();});root.addView(actions);LinearLayout organiser=new LinearLayout(this);button(organiser,"Przygoda testowa",v->openFieldWizard());button(organiser,"Eksport gry JSON",v->exportAdventure());button(organiser,"Jakość GPS",v->new AlertDialog.Builder(this).setTitle("Diagnostyka GPS").setMessage(calibration.summary()+"\nFiltr pozycji nie zmienia progów zagadek.").setPositiveButton("OK",null).show());root.addView(organiser);LinearLayout multiplayer=new LinearLayout(this);button(multiplayer,"Drużyna / QR",v->teamMenu());button(multiplayer,"Audio / animacje",v->audio.settings());button(multiplayer,"Motyw",v->chooseTheme());root.addView(multiplayer);teamStatus=label("Tryb solo",12);root.addView(teamStatus);themeLabel=label("",12);root.addView(themeLabel);quest=label("Wybierz pakiet WGS84 z edytora P4.",17);root.addView(quest);answer=new EditText(this);answer.setSingleLine(true);answer.setHint("Odpowiedź");root.addView(answer);LinearLayout puzzles=new LinearLayout(this);submit=button(puzzles,"Sprawdź",v->solve());hint=button(puzzles,"Podpowiedź",v->{if(unlocked&&index<3){try{String s=mission().getString("hint");quest.setText(mission().getString("q")+"\n"+s);speak(s);}catch(Exception ignored){}}});root.addView(puzzles);shell=new FrameLayout(this);shell.addView(root,new FrameLayout.LayoutParams(-1,-1));setContentView(shell);applyTheme();audio=new QuestAudio(this);handler.post(tick);try{String saved=getPreferences(0).getString("pack",null);if(saved!=null){int oldIndex=getPreferences(0).getInt("index",0);load(saved,false);index=Math.max(0,Math.min(4,oldIndex));finished=index==4;refresh();}}catch(Exception ignored){}refresh();showHome();}
  private final TeamSession.Listener teamListener=new TeamSession.Listener(){
   public void state(TeamSession s,int stage,int people){if(team!=s||!teamReady)return;teamStatus.setText((s.host?"Organizator":"Drużyna")+" · "+people+"/8 · połączono");applyTeamStage(stage);}
-  public void error(TeamSession s,String message){if(team==s)teamStatus.setText(message);}
+  public void error(TeamSession s,String message){if(team==s){teamStatus.setText(message);if(home)updateHomeCard();}}
   public void joined(TeamSession s,String raw,int stage){if(team!=s)return;try{
-   if(!teamReady){load(raw,true);teamReady=true;index=stage;finished=stage==4;unlocked=false;refresh();}else applyTeamStage(stage);
+   if(!teamReady){load(raw,true);teamReady=true;index=stage;finished=stage==4;unlocked=false;refresh();if(home)updateHomeCard();}else applyTeamStage(stage);
   }catch(Exception e){leaveTeam();new AlertDialog.Builder(MainActivity.this).setMessage("Nieprawidłowy pakiet sesji.").setPositiveButton("OK",null).show();}}
  };
  private void applyTeamStage(int stage){
-  if(stage==index)return;
+  if(stage==index){if(home)updateHomeCard();return;}
   if(stage<index||stage>4)return;
   boolean reopen=returnToMap||(fullMap!=null&&fullMap.isShowing());int previous=index;
   index=stage;finished=stage==4;unlocked=false;gate.reset();answer.setText("");refresh();
-  returnToMap=false;showReward(previous,reopen);
+  returnToMap=false;recordReward(previous,index);if(home)updateHomeCard();else showReward(previous,reopen);
  }
- private void leaveTeam(){if(team!=null){team.close();team=null;}teamReady=false;if(teamStatus!=null)teamStatus.setText("Tryb solo");}
+ private void leaveTeam(){if(team!=null){team.close();team=null;}teamReady=false;if(teamStatus!=null)teamStatus.setText("Tryb solo");if(home&&active)updateHomeCard();}
  private void teamMenu(){
   if(team!=null){new AlertDialog.Builder(this).setTitle("Sesja drużyny").setMessage(teamStatus.getText()).setItems(team.host?new String[]{"Pokaż QR","Opuść / zakończ sesję"}:new String[]{"Opuść sesję"},(d,w)->{if(team!=null&&team.host&&w==0)showInvitation();else leaveTeam();}).show();return;}
   new AlertDialog.Builder(this).setTitle("Gra wieloosobowa").setItems(new String[]{"Utwórz sesję (organizator)","Skanuj QR organizatora","Wklej kod zaproszenia"},(d,w)->{
@@ -33,7 +33,7 @@ public class MainActivity extends Activity implements LocationListener {
   List<String> ips=TeamSession.addresses();if(ips.isEmpty()){Toast.makeText(this,"Połącz telefon z lokalną siecią Wi-Fi lub włącz hotspot.",Toast.LENGTH_LONG).show();return;}
   new AlertDialog.Builder(this).setTitle("Wybierz adres sieci lokalnej").setItems(ips.toArray(new String[0]),(d,w)->{
    new AlertDialog.Builder(this).setTitle("Prywatna sesja rodzinna").setMessage("Udostępnisz uczestnikom pełny pakiet gry, w tym odpowiedzi i współrzędne skarbu. Zapraszaj wyłącznie zaufane osoby w tej samej sieci. Telefon organizatora musi pozostać włączony.").setNegativeButton("Anuluj",null).setPositiveButton("Utwórz",(a,b)->{
-    try{team=TeamSession.host(teamListener,ips.get(w),pack.toString(),index);teamReady=true;teamStatus.setText("Organizator · 1/8");showInvitation();}
+    try{team=TeamSession.host(teamListener,ips.get(w),pack.toString(),index);teamReady=true;teamStatus.setText("Organizator · 1/8");if(home)updateHomeCard();showInvitation();}
     catch(Exception e){Toast.makeText(this,"Nie można utworzyć sesji: "+e.getMessage(),Toast.LENGTH_LONG).show();}
    }).show();
   }).show();
@@ -42,7 +42,7 @@ public class MainActivity extends Activity implements LocationListener {
   if(team!=null)return;
   try{TeamWire.Code.parse(code);}catch(Exception e){Toast.makeText(this,"Nieprawidłowy kod zaproszenia.",Toast.LENGTH_SHORT).show();return;}
   new AlertDialog.Builder(this).setTitle("Dołączyć do drużyny?").setMessage("Połączenie zastąpi obecną przygodę i postęp. Dołącz tylko do zaufanego organizatora.").setNegativeButton("Anuluj",null).setPositiveButton("Dołącz",(d,w)->{
-   try{team=TeamSession.guest(teamListener,code);teamReady=false;teamStatus.setText("Łączenie…");team.startGuest();}
+   try{team=TeamSession.guest(teamListener,code);teamReady=false;teamStatus.setText("Łączenie…");if(home)updateHomeCard();team.startGuest();}
    catch(Exception e){leaveTeam();Toast.makeText(this,"Nie można dołączyć.",Toast.LENGTH_SHORT).show();}
   }).show();
  }
@@ -66,7 +66,7 @@ public class MainActivity extends Activity implements LocationListener {
    load(raw,true);
    log.setLength(0);log.append("utc_ms,mission,accuracy_m,distance_m,age_ms,result,filter\n");
    returnToMap=false;gate.reset();calibration.resetStats();stablePoint=null;
-   Toast.makeText(this,"Przygoda gotowa. Wróć do startu przed grą.",Toast.LENGTH_LONG).show();
+   showGame();Toast.makeText(this,"Przygoda gotowa. Wróć do startu przed grą.",Toast.LENGTH_LONG).show();
   });
   fieldWizard.setOnDismissListener(d->{fieldWizard=null;gate.reset();});
   fieldWizard.show();
@@ -88,6 +88,68 @@ public class MainActivity extends Activity implements LocationListener {
   if(finished||unlocked){returnToMap=unlocked&&!finished&&!explorer;fullMap.dismiss();return;}
   try{fullMap.update(last,target(),index,status.getText().toString());}catch(Exception e){fullMap.dismiss();}
  }
+ private void showHome(){
+  home=true;returnToMap=false;wanted=false;stop();if(audio!=null)audio.stop();status.setText("GPS wstrzymany w menu");
+  if(fullMap!=null)fullMap.dismiss();themedRoot.setVisibility(View.GONE);updateHomeCard();
+ }
+ private String homeAdventure="",homeTeam="";private int homeStage=-1;private QuestTheme homeTheme;
+ private void updateHomeCard(){
+  if(!home||shell==null)return;
+  String name=pack==null?"":pack.optString("title","Treasure Quest"),teamText=teamStatus==null?"Tryb solo":teamStatus.getText().toString();
+  if(launcher!=null&&homeTheme==theme&&homeStage==index&&homeAdventure.equals(name)&&homeTeam.equals(teamText))return;
+  int scroll=launcher==null?0:launcher.getScrollY();if(launcher!=null)shell.removeView(launcher);
+  homeTheme=theme;homeStage=index;homeAdventure=name;homeTeam=teamText;
+  launcher=new QuestLauncher(this,theme,name,index,pack!=null,teamText,this::selectTile);shell.addView(launcher,new FrameLayout.LayoutParams(-1,-1));QuestLauncher current=launcher;current.post(()->current.scrollTo(0,scroll));
+ }
+ private void showGame(){
+  home=false;if(launcher!=null){shell.removeView(launcher);launcher=null;}themedRoot.setVisibility(View.VISIBLE);refresh();
+ }
+ private void selectTile(QuestLauncher.Action action){
+  switch(action){
+   case NEW: newGameMenu();break;
+   case CONTINUE: if(LauncherState.canContinue(pack!=null,index)){showGame();wanted=true;start();}break;
+   case STUDIO: studioMenu();break;
+   case TEAM: teamMenu();break;
+   case MAP: if(pack==null||finished){Toast.makeText(this,"Najpierw wczytaj aktywną przygodę.",Toast.LENGTH_SHORT).show();break;}showGame();wanted=true;start();if(!unlocked){explorer=false;openMap();}break;
+   case ACHIEVEMENTS: achievements();break;
+   case THEME: chooseTheme();break;
+   case SETTINGS: settingsMenu();break;
+   case DEVICE: new AlertDialog.Builder(this).setTitle("Waveshare ESP32-S3").setMessage("P5 — integracja urządzenia w przygotowaniu. Nie wykryto ani nie sparowano urządzenia; ta wersja nie ma jeszcze transportu ESP32.").setPositiveButton("OK",null).show();break;
+  }
+ }
+ private void newGameMenu(){
+  if(team!=null){Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();return;}
+  new AlertDialog.Builder(this).setTitle("Nowa gra").setItems(new String[]{"Utwórz przygodę terenową","Importuj JSON","Rozpocznij ponownie zapisaną grę"},(d,w)->{
+   if(w==0){showGame();openFieldWizard();}else if(w==1)confirmImport();else if(pack!=null)new AlertDialog.Builder(this).setTitle("Zresetować postęp?").setMessage("Zachowasz przygodę, lecz zaczniesz od pierwszej misji.").setNegativeButton("Anuluj",null).setPositiveButton("Reset",(a,b)->{index=0;finished=unlocked=false;gate.reset();returnToMap=false;showGame();}).show();else Toast.makeText(this,"Brak zapisanej przygody.",Toast.LENGTH_SHORT).show();
+  }).show();
+ }
+ private void confirmImport(){
+  if(pack==null){pick();return;}
+  new AlertDialog.Builder(this).setTitle("Import nowej przygody").setMessage("Import zastąpi obecną przygodę i postęp. W razie potrzeby najpierw wyeksportuj JSON.").setNegativeButton("Anuluj",null).setPositiveButton("Importuj",(d,w)->pick()).show();
+ }
+ private void studioMenu(){
+  new AlertDialog.Builder(this).setTitle("Adventure Studio").setItems(new String[]{"Kreator terenowy GPS","Import pakietu JSON","Eksport pakietu JSON"},(d,w)->{
+   if(w==0){if(team!=null){Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();return;}showGame();openFieldWizard();}
+   else if(w==1)confirmImport();else exportAdventure();
+  }).show();
+ }
+ private void settingsMenu(){
+  new AlertDialog.Builder(this).setTitle("Ustawienia").setItems(new String[]{"Audio i animacje","Motyw graficzny","Diagnostyka GPS","Eksport CSV","Informacje o wersji"},(d,w)->{
+   if(w==0)audio.settings();else if(w==1)chooseTheme();else if(w==2)new AlertDialog.Builder(this).setTitle("Jakość GPS").setMessage(calibration.summary()).setPositiveButton("OK",null).show();
+   else if(w==3)exportLog();else new AlertDialog.Builder(this).setMessage("Treasure Quest OS 0.9 Alpha\nAndroid · GPS · OSM · LAN\n© OpenStreetMap contributors (mapy)").setPositiveButton("OK",null).show();
+  }).show();
+ }
+ private void recordReward(int before,int after){
+  int keys=LauncherState.earnedKeys(before,after);boolean done=LauncherState.completed(before,after);
+  if(keys==0&&!done)return;SharedPreferences p=getSharedPreferences("quest-achievements",0);
+  p.edit().putLong("keys",p.getLong("keys",0)+keys).putLong("completed",p.getLong("completed",0)+(done?1:0)).apply();
+ }
+ private void achievements(){
+  SharedPreferences p=getSharedPreferences("quest-achievements",0);long keys=p.getLong("keys",0),done=p.getLong("completed",0);
+  String text="Fragmenty kluczy: "+keys+"\nUkończone przygody: "+done+"\n\n"+(keys>0?"★ Pierwszy klucz":"☆ Pierwszy klucz")+"\n"+(done>0?"★ Zdobywca skarbu":"☆ Zdobywca skarbu")+"\n"+(done>=5?"★ Mistrz przygód":"☆ Mistrz przygód — 5 finałów")+"\n\nStatystyki lokalne od wersji 0.9.";
+  new AlertDialog.Builder(this).setTitle("Osiągnięcia").setMessage(text).setPositiveButton("OK",null).show();
+ }
+ @Override public void onBackPressed(){if(!home)showHome();else super.onBackPressed();}
  private void chooseTheme(){
   QuestTheme[] themes=QuestTheme.values();String[] options=new String[themes.length+1];options[0]="Motyw przygody (automatyczny)";for(int i=0;i<themes.length;i++)options[i+1]=themes[i].title;
   int selected=getPreferences(0).contains("theme_override")?theme.ordinal()+1:0;
@@ -97,13 +159,13 @@ public class MainActivity extends Activity implements LocationListener {
    applyTheme();d.dismiss();
   }).setNegativeButton("Zamknij",null).show();
  }
- private void applyTheme(){if(themedRoot==null)return;themedRoot.setBackgroundColor(theme.background);styleTree(themedRoot);title.setTextColor(theme.accent);progress.setTextColor(theme.gold);themeLabel.setText("MOTYW · "+theme.title.toUpperCase(Locale.ROOT));themeLabel.setTextColor(theme.accent);map.invalidate();}
+ private void applyTheme(){if(themedRoot==null)return;themedRoot.setBackgroundColor(theme.background);styleTree(themedRoot);title.setTextColor(theme.accent);progress.setTextColor(theme.gold);themeLabel.setText("MOTYW · "+theme.title.toUpperCase(Locale.ROOT));themeLabel.setTextColor(theme.accent);map.invalidate();if(home)updateHomeCard();}
  private void styleTree(View v){if(v instanceof Button)ThemeStyle.button((Button)v,theme);else if(v instanceof EditText)ThemeStyle.input((EditText)v,theme);else if(v instanceof TextView)ThemeStyle.label((TextView)v,theme);if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)styleTree(g.getChildAt(i));}}
  private TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(Color.WHITE);return t;}
  private Button button(LinearLayout row,String s,View.OnClickListener c){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setTextSize(12);b.setOnClickListener(c);row.addView(b,new LinearLayout.LayoutParams(0,-2,1));return b;}
  private void pick(){if(team!=null){Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();return;}Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,11);}
  private void exportLog(){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.setType("text/csv");i.addCategory(Intent.CATEGORY_OPENABLE);i.putExtra(Intent.EXTRA_TITLE,"treasure-gps-test.csv");startActivityForResult(i,12);}
- @Override protected void onActivityResult(int r,int c,Intent i){super.onActivityResult(r,c,i);com.google.zxing.integration.android.IntentResult scanned=com.google.zxing.integration.android.IntentIntegrator.parseActivityResult(r,c,i);if(scanned!=null){if(scanned.getContents()!=null)confirmJoin(scanned.getContents());return;}if(c!=RESULT_OK||i==null||i.getData()==null)return;try{if(r==11){try(InputStream in=getContentResolver().openInputStream(i.getData())){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>1000000)throw new IOException("Pakiet zbyt duży");}load(new String(out.toByteArray(),StandardCharsets.UTF_8),true);}}else if(r==12){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(log.toString().getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"CSV zapisany",Toast.LENGTH_SHORT).show();}else if(r==13&&pack!=null){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(pack.toString(2).getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"Pakiet JSON zapisany",Toast.LENGTH_SHORT).show();}}catch(Exception e){new AlertDialog.Builder(this).setMessage("Błąd: "+e.getMessage()).setPositiveButton("OK",null).show();}}
+ @Override protected void onActivityResult(int r,int c,Intent i){super.onActivityResult(r,c,i);com.google.zxing.integration.android.IntentResult scanned=com.google.zxing.integration.android.IntentIntegrator.parseActivityResult(r,c,i);if(scanned!=null){if(scanned.getContents()!=null)confirmJoin(scanned.getContents());return;}if(c!=RESULT_OK||i==null||i.getData()==null)return;try{if(r==11){try(InputStream in=getContentResolver().openInputStream(i.getData())){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>1000000)throw new IOException("Pakiet zbyt duży");}load(new String(out.toByteArray(),StandardCharsets.UTF_8),true);showGame();}}else if(r==12){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(log.toString().getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"CSV zapisany",Toast.LENGTH_SHORT).show();}else if(r==13&&pack!=null){try(OutputStream out=getContentResolver().openOutputStream(i.getData())){out.write(pack.toString(2).getBytes(StandardCharsets.UTF_8));}Toast.makeText(this,"Pakiet JSON zapisany",Toast.LENGTH_SHORT).show();}}catch(Exception e){new AlertDialog.Builder(this).setMessage("Błąd: "+e.getMessage()).setPositiveButton("OK",null).show();}}
  private static double[] point(JSONArray a)throws JSONException{if(a.length()!=2)throw new JSONException("Punkt WGS84");double x=a.getDouble(0),y=a.getDouble(1);if(!GpsGate.valid(x,y))throw new JSONException("Nieprawidłowy GPS");return new double[]{x,y};}
  private void load(String raw,boolean save)throws JSONException{JSONObject p=new JSONObject(raw);if(!"WGS84".equals(p.optString("coordinate_system")))throw new JSONException("Wymagany eksport GPS P4 (WGS84)");point(p.getJSONArray("start"));JSONArray ms=p.getJSONArray("missions");if(ms.length()!=3)throw new JSONException("Wymagane trzy misje");for(int j=0;j<3;j++){JSONObject m=ms.getJSONObject(j);point(m.getJSONArray("location"));for(String k:new String[]{"q","a","hint"})if(m.getString(k).trim().isEmpty())throw new JSONException("Puste pole "+k);double r=m.optDouble("radius_m",30);if(!Double.isFinite(r)||r<10||r>80)throw new JSONException("Promień 10–80 m");}point(p.getJSONObject("treasure").getJSONArray("location"));pack=p;missions=ms;index=0;unlocked=finished=false;explorer="explorer".equals(p.optString("navigation"));gate.reset();if(save)getPreferences(0).edit().putString("pack",raw).putInt("index",0).apply();title.setText(p.optString("title","Treasure Quest"));theme=QuestTheme.parse(getPreferences(0).getString("theme_override",p.optString("theme")));applyTheme();refresh();}
  private JSONObject mission()throws JSONException{return missions.getJSONObject(index);}
@@ -111,7 +173,7 @@ public class MainActivity extends Activity implements LocationListener {
  private double radius(){try{return index<3?mission().optDouble("radius_m",30):30;}catch(Exception e){return 30;}}
  private void refresh(){progress.setText("Klucz "+Math.min(index,3)+"/3 · "+(finished?"UKOŃCZONO":index==3?"FINAŁ":"MISJA "+(index+1)));boolean puzzle=pack!=null&&unlocked&&!finished;answer.setVisibility(puzzle&&index<3?View.VISIBLE:View.GONE);submit.setVisibility(puzzle?View.VISIBLE:View.GONE);hint.setVisibility(puzzle&&index<3?View.VISIBLE:View.GONE);submit.setText(index==3?"Otwórz wirtualną skrzynię":"Sprawdź");try{quest.setText(pack==null?"Wczytaj pakiet przygody.":finished?"Skarb zdobyty!":puzzle?(index==3?"Dotarłeś do skarbu!":mission().getString("q")):"Idź do "+(index==3?"skarbu":"punktu "+(index+1))+". Wymagany stabilny GPS.");}catch(Exception ignored){}map.invalidate();syncMap();getPreferences(0).edit().putInt("index",index).apply();}
  private String normalize(String s){return s.trim().replaceAll("\\s+"," ").toLowerCase(new Locale("pl","PL"));}
- private void solve(){if(!unlocked||finished)return;try{if(index<3&&!normalize(answer.getText().toString()).equals(normalize(mission().getString("a")))){answer.setError("Spróbuj ponownie");audio.event(QuestEvents.Event.WRONG,index,null,audioAllowed());return;}if(team!=null){if(!teamReady||!team.connected()){Toast.makeText(this,"Czekam na organizatora.",Toast.LENGTH_SHORT).show();return;}team.advance(index);status.setText("Synchronizacja drużyny…");return;}int previous=index;boolean reopen=returnToMap;index++;finished=index==4;unlocked=false;gate.reset();answer.setText("");refresh();returnToMap=false;showReward(previous,reopen);}catch(Exception ignored){}}
+ private void solve(){if(!unlocked||finished)return;try{if(index<3&&!normalize(answer.getText().toString()).equals(normalize(mission().getString("a")))){answer.setError("Spróbuj ponownie");audio.event(QuestEvents.Event.WRONG,index,null,audioAllowed());return;}if(team!=null){if(!teamReady||!team.connected()){Toast.makeText(this,"Czekam na organizatora.",Toast.LENGTH_SHORT).show();return;}team.advance(index);status.setText("Synchronizacja drużyny…");return;}int previous=index;boolean reopen=returnToMap;index++;finished=index==4;unlocked=false;gate.reset();answer.setText("");refresh();returnToMap=false;recordReward(previous,index);showReward(previous,reopen);}catch(Exception ignored){}}
  private boolean audioAllowed(){return pack!=null&&pack.optBoolean("audio",true);}
  private void speak(String s){if(audio!=null)audio.speak(s,audioAllowed());}
  private void showReward(int previous,boolean reopen){
@@ -126,12 +188,13 @@ public class MainActivity extends Activity implements LocationListener {
  private void start(){if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},15);return;}if(!lm.isProviderEnabled(LocationManager.GPS_PROVIDER)){status.setText("Włącz lokalizację GPS w ustawieniach Androida");wanted=false;return;}try{lm.requestLocationUpdates(LocationManager.GPS_PROVIDER,1000,0,this,Looper.getMainLooper());tracking=true;status.setText("Oczekiwanie na dokładny GPS…");}catch(Exception e){wanted=false;status.setText("GPS: "+e.getMessage());}}
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==15){if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED&&wanted)start();else{wanted=false;status.setText("Wymagana dokładna lokalizacja (nie przybliżona)");}}}
  private void stop(){if(tracking)lm.removeUpdates(this);tracking=false;gate.reset();calibration.resetTrack();stablePoint=null;last=null;map.invalidate();syncMap();}
- @Override protected void onPause(){active=false;if(audio!=null)audio.foreground(false);if(reward!=null){RewardScreen old=reward;reward=null;old.dismiss();}if(fullMap!=null)fullMap.dismiss();super.onPause();stop();} @Override protected void onResume(){super.onResume();active=true;if(audio!=null)audio.foreground(true);if(wanted&&!tracking)start();} @Override protected void onDestroy(){leaveTeam();if(fieldWizard!=null)fieldWizard.dismiss();handler.removeCallbacks(tick);if(audio!=null)audio.close();super.onDestroy();}
+ @Override protected void onPause(){active=false;if(audio!=null)audio.foreground(false);if(reward!=null){RewardScreen old=reward;reward=null;old.dismiss();}if(fullMap!=null)fullMap.dismiss();super.onPause();stop();} @Override protected void onResume(){super.onResume();active=true;if(audio!=null)audio.foreground(true);if(wanted&&!tracking&&(!home||fieldWizard!=null))start();if(home)updateHomeCard();} @Override protected void onDestroy(){leaveTeam();if(fieldWizard!=null)fieldWizard.dismiss();handler.removeCallbacks(tick);if(audio!=null)audio.close();super.onDestroy();}
  private Location asLocation(Location raw,GpsCalibration.Fix f){
   if(f==null)return null;Location l=new Location(raw);l.setLatitude(f.lat);l.setLongitude(f.lon);l.setAccuracy((float)f.accuracy);l.setElapsedRealtimeNanos(f.time*1000000);return l;
  }
  @Override public void onLocationChanged(Location l){
   if(!tracking)return;
+  if(home&&(fieldWizard==null||!fieldWizard.isShowing()))return;
   long now=SystemClock.elapsedRealtime(),fix=l.getElapsedRealtimeNanos()/1000000;
   double a=l.hasAccuracy()?l.getAccuracy():Double.NaN,d=Double.NaN;
   GpsCalibration.Result filtered=calibration.add(new GpsCalibration.Fix(l.getLatitude(),l.getLongitude(),a,fix),now);
