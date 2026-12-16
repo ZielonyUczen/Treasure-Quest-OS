@@ -30,7 +30,7 @@ Fonty w `res/font` są wyłącznie plikami `.ttf`, aby AAPT2 je zaakceptował.
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 ```
 
-Licencja jest w `app/src/main/res/font/OFL.txt` (kopia dla AAPT2/dystrybucji) oraz
+Licencja jest w `app/src/main/assets/OFL.txt` (assets, dowolny format) oraz
 w `docs/OFL-Pixelify-Sans.txt` (pełny tekst, patrz niżej).
 
 ## Pełny tekst OFL 1.1
