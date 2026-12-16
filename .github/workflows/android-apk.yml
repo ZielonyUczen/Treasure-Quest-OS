@@ -2,7 +2,7 @@ name: Treasure Quest Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'p7/**']
+    branches: [main, 'p7/**', 'p9/**']
 permissions:
   contents: read
 jobs:
@@ -65,6 +65,7 @@ jobs:
         run: PYTHONPATH=tools python3 -m unittest discover -s tests -p test_signing_policy.py -v
       - name: Publish only with pinned stable certificate
         id: stable
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/p7/')
         env:
           TQ_ANDROID_KEYSTORE_B64: ${{ secrets.TQ_ANDROID_KEYSTORE_B64 }}
           TQ_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TQ_ANDROID_KEYSTORE_PASSWORD }}
