@@ -66,6 +66,21 @@ public class OfflineStoreTest {
     }
 
     @Test
+    public void deleteRejectsPathTraversalAndLeavesOutsideUntouched() throws Exception {
+        File root = Files.createTempDirectory("tq-delete-traversal-").toFile();
+        File outside = new File(root, "outside");
+        Files.createDirectories(outside.toPath());
+        File secret = new File(outside, "keep.txt");
+        Files.write(secret.toPath(), "keep".getBytes("UTF-8"));
+        OfflineStore store = new OfflineStore(root);
+        assertFalse(store.delete("../outside"));
+        assertFalse(store.delete("a/b"));
+        assertFalse(store.delete(".."));
+        assertFalse(store.delete("/tmp"));
+        assertTrue(secret.exists());
+    }
+
+    @Test
     public void installRejectsCorruptedStagingAndLeavesNoTarget() throws Exception {
         File root = Files.createTempDirectory("tq-staging-").toFile();
         File pkg = OfflineFixtures.packageDir(root, "tq-test-1", OfflineFixtures.route("r1", 0, LAT1, LON1, LAT2, LON2),
