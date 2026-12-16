@@ -10,10 +10,13 @@ Direction: original voxel/pixel-art adventure, inspired by block-building games;
 - Block compass with square rings and player marker; numeric bearing and GPS state unchanged.
 - Original repeating 8×8 wood, stone and grass masks with low-opacity panel textures; PixelMaterialTest covers periodicity and theme mapping.
 
+- Ten original 8×8 launcher sprites with accessible tile labels; PixelIconsTest covers masks and bounds.
+- Adaptive two-pane launcher for windows ≥720 dp wide and ≥360 dp high; compact launcher retained otherwise. Not full Tablet Edition.
+
 ## P9.2 — remaining work
-- Coherent original sprite atlas (16/32px), extend material textures across remaining screens, icon set, licensed pixel heading font with Polish glyphs and readable body typography.
+- Extend original sprite atlas and material textures across remaining screens, licensed pixel heading font with Polish glyphs and readable body typography.
 - Polish visual QA for pixel compass/radar, mission HUD, settings, library, studio, QR and tablet landscape layouts; preserve real map readability and safety signals.
 - Validate all themes, contrast, touch targets, TalkBack, rotation, large text, performance and full game flows on physical phone/tablet.
 - Build/lint/emulator test before release; no signed build from unreviewed branch. No claim of visual QA until screenshots inspected.
 
-Current state: CI started for P9; no confirmed build result or visual verification yet. Stable signing step excluded on P9. P7 and P8 are unchanged.
+Current state: CI started for P9; superseded P9 builds cancel automatically in updated workflow; no confirmed build result or visual verification yet. Stable signing step excluded on P9. P7 and P8 are unchanged.
