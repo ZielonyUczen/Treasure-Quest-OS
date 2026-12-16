@@ -43,15 +43,18 @@ jobs:
           node tests/gps-gate.test.cjs
       - name: Build debug APK and lint
         run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - name: Verify and stage signed APK
-        run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/Treasure-Quest-P7.5-Camera-Android-debug.apk
-          "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Treasure-Quest-P7.5-Camera-Android-debug.apk
-          cd dist
-          sha256sum Treasure-Quest-P7.5-Camera-Android-debug.apk > SHA256SUMS.txt
+      - name: Signing policy regression
+        run: PYTHONPATH=tools python3 -m unittest discover -s tests -p test_signing_policy.py -v
+      - name: Publish only with pinned stable certificate
+        id: stable
+        env:
+          TQ_ANDROID_KEYSTORE_B64: ${{ secrets.TQ_ANDROID_KEYSTORE_B64 }}
+          TQ_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TQ_ANDROID_KEYSTORE_PASSWORD }}
+          TQ_ANDROID_CERT_SHA256: ${{ vars.TQ_ANDROID_CERT_SHA256 }}
+        run: python3 tools/signing_policy.py
       - uses: actions/upload-artifact@v4
+        if: steps.stable.outputs.published == 'true'
         with:
-          name: Treasure-Quest-P7.5-Camera-Android-debug
-          path: dist/
+          name: Treasure-Quest-OS-stable-signed-alpha
+          path: dist-stable/
           if-no-files-found: error
