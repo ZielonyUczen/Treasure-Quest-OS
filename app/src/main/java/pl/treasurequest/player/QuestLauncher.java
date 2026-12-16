@@ -22,7 +22,7 @@ final class QuestLauncher extends ScrollView {
   content=new LinearLayout(host);content.setOrientation(LinearLayout.VERTICAL);content.setPadding(dp(18),dp(22),dp(18),dp(18));addView(content,new ScrollView.LayoutParams(-1,-2));
   TextView brand=label("TREASURE QUEST OS",13,theme.accent);brand.setLetterSpacing(.15f);content.addView(brand);
   TextView heading=label("Twoja przygoda",30,theme.text);heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);content.addView(heading);
-  TextView sub=label("ANDROID · 0.9 ALPHA / "+theme.title.toUpperCase(java.util.Locale.ROOT),12,theme.accent);content.addView(sub);
+  TextView sub=label("ANDROID · 1.0 ALPHA / "+theme.title.toUpperCase(java.util.Locale.ROOT),12,theme.accent);content.addView(sub);
   LinearLayout card=new LinearLayout(host);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(dp(16),dp(16),dp(16),dp(16));
   GradientDrawable bg=new GradientDrawable();bg.setColor(theme.surface);bg.setCornerRadius(dp(theme.radius));bg.setStroke(dp(1),theme.accent);card.setBackground(bg);
   card.addView(label(hasPack?adventure:"Brak wczytanej przygody",20,theme.text));
@@ -33,7 +33,7 @@ final class QuestLauncher extends ScrollView {
   tileRow(select,new String[]{"✦\nAdventure Studio","◎\nMultiplayer / QR"},new Action[]{Action.STUDIO,Action.TEAM},new boolean[]{true,true});
   tileRow(select,new String[]{"⌖\nMapy i radar","★\nOsiągnięcia"},new Action[]{Action.MAP,Action.ACHIEVEMENTS},new boolean[]{true,true});
   tileRow(select,new String[]{"◈\nMotywy","⚙\nUstawienia"},new Action[]{Action.THEME,Action.SETTINGS},new boolean[]{true,true});
-  tileRow(select,new String[]{"⌁\nESP32-S3 · status"},new Action[]{Action.DEVICE},new boolean[]{true});
+  tileRow(select,new String[]{"⌁\nESP32-S3"},new Action[]{Action.DEVICE},new boolean[]{true});
   TextView footer=label("Tryb rodzinny · GPS · lokalne dane",12,theme.accent);footer.setGravity(Gravity.CENTER);footer.setPadding(0,dp(12),0,0);content.addView(footer);
  }
  private int dp(int n){return Math.round(n*host.getResources().getDisplayMetrics().density);}

@@ -1,5 +1,6 @@
 #include "tq_display.h"
 #include "tq_geometry.h"
+#include "tq_ui.h"
 #include "sdkconfig.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -113,7 +114,7 @@ static uint32_t tick_ms(void){return (uint32_t)(esp_timer_get_time()/1000);}
 static void tap(lv_event_t *event){
     const char *name=lv_event_get_user_data(event);taps++;lv_label_set_text_fmt(counter,"Touch %s | taps: %u",name,taps);ESP_LOGI(TAG,"Touch %s (%u)",name,taps);
 }
-static void ui_create(void){
+static void __attribute__((unused)) ui_create(void){
     lv_obj_t *screen=lv_screen_active();lv_obj_remove_style_all(screen);lv_obj_set_style_bg_color(screen,lv_color_hex(0x10261e),0);lv_obj_set_style_bg_opa(screen,LV_OPA_COVER,0);
     lv_obj_t *title=lv_label_create(screen);lv_label_set_text(title,v2?"TREASURE QUEST OS | P5.2 | V2":"TREASURE QUEST OS | P5.2 | V1");lv_obj_set_style_text_color(title,lv_color_hex(0x98e8aa),0);lv_obj_set_style_text_font(title,&lv_font_montserrat_16,0);lv_obj_align(title,LV_ALIGN_TOP_MID,0,9);
     counter=lv_label_create(screen);lv_label_set_text(counter,"Touch test | 640 x 172 | RGB565");lv_obj_set_style_text_color(counter,lv_color_hex(0xffffff),0);lv_obj_align(counter,LV_ALIGN_TOP_MID,0,33);
@@ -135,7 +136,7 @@ esp_err_t tq_display_run(tq_board_t revision){
     lv_display_set_color_format(d,LV_COLOR_FORMAT_RGB565);lv_display_set_buffers(d,frame,NULL,TQ_FRAME_BYTES,LV_DISPLAY_RENDER_MODE_FULL);lv_display_set_flush_cb(d,flush);
     lv_indev_t *input=lv_indev_create();if(!input)return ESP_ERR_NO_MEM;
     lv_indev_set_type(input,LV_INDEV_TYPE_POINTER);lv_indev_set_display(input,d);lv_indev_set_read_cb(input,read_touch);
-    ui_create();lv_refr_now(d);
+    tq_ui_start();lv_refr_now(d);
     if(display_fault)return ESP_FAIL;
     TRY(backlight(160));if(v2)TRY(esp_io_expander_set_level(expander,BL_ENABLE,1));
     ESP_LOGI(TAG,"P5.2 LCD ready (V%d), test touch corners; 220160 B PSRAM, 22016 B DMA",(int)revision);
