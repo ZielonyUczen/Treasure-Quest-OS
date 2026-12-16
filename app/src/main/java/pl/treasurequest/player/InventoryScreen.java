@@ -16,14 +16,14 @@ final class InventoryScreen extends Dialog {
  @Override protected void onCreate(Bundle b){
   super.onCreate(b);requestWindowFeature(Window.FEATURE_NO_TITLE);
   ScrollView scroll=new ScrollView(host);scroll.setBackgroundColor(theme.background);
-  LinearLayout root=new LinearLayout(host);root.setOrientation(1);root.setPadding(dp(18),dp(20),dp(18),dp(20));scroll.addView(root);
+  LinearLayout root=new LinearLayout(host);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(18),dp(20),dp(18),dp(20));scroll.addView(root);
   TextView title=text("Plecak odkrywcy",30,theme.gold);title.setTypeface(Typeface.DEFAULT_BOLD);root.addView(title);
   root.addView(text(GameHudState.keys(stage)+"/3 fragmenty klucza",16,theme.accent));
   JSONArray missions=pack==null?null:pack.optJSONArray("missions");
   for(int i=0;i<3;i++){
-   boolean earned=pack!=null&&i<GameHudState.keys(stage);LinearLayout card=new LinearLayout(host);card.setOrientation(0);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(12),dp(12),dp(12),dp(12));card.setBackground(ThemeStyle.panel(host,theme));
+   boolean earned=pack!=null&&i<GameHudState.keys(stage);LinearLayout card=new LinearLayout(host);card.setOrientation(LinearLayout.HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(12),dp(12),dp(12),dp(12));card.setBackground(ThemeStyle.panel(host,theme));
    card.addView(new KeyIcon(host,earned),new LinearLayout.LayoutParams(dp(54),dp(54)));
-   LinearLayout detail=new LinearLayout(host);detail.setOrientation(1);detail.setPadding(dp(12),0,0,0);card.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
+   LinearLayout detail=new LinearLayout(host);detail.setOrientation(LinearLayout.VERTICAL);detail.setPadding(dp(12),0,0,0);card.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
    detail.addView(text("Fragment "+(i+1),19,earned?theme.gold:theme.text));
    JSONObject m=missions==null?null:missions.optJSONObject(i);
    String note=earned?"Zdobyty":"Jeszcze nieodkryty";
