@@ -1,0 +1,40 @@
+name: Treasure Quest Chest Controller
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'chest/**'
+      - '.github/workflows/chest-controller.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Native safety regression
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -Ichest/components/chest_core/include chest/components/chest_core/chest_core.c chest/tests/test_chest.c -o /tmp/chest-test
+          /tmp/chest-test
+      - name: Build C3 simulation
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.4.3
+          target: esp32c3
+          path: chest
+      - name: Package simulation firmware
+        run: |
+          mkdir -p dist-chest/bootloader dist-chest/partition_table
+          cp chest/build/bootloader/bootloader.bin dist-chest/bootloader/
+          cp chest/build/partition_table/partition-table.bin dist-chest/partition_table/
+          cp chest/build/treasure_chest_controller.bin chest/build/flash_args chest/build/flasher_args.json dist-chest/
+          cp chest/README.md dist-chest/
+          cd dist-chest
+          sha256sum bootloader/bootloader.bin partition_table/partition-table.bin treasure_chest_controller.bin flash_args flasher_args.json > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Treasure-Quest-P6.1-C3-SIMULATION-ONLY
+          path: dist-chest/
+          if-no-files-found: error
