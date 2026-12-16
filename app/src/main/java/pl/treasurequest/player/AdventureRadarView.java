@@ -7,6 +7,7 @@ import android.view.View;
 final class AdventureRadarView extends View {
  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
  private final Path arrow=new Path();
+ private final Typeface heading=Typeface.create(Typeface.MONOSPACE,Typeface.BOLD);
  private QuestTheme t=QuestTheme.EXPLORER;
  private boolean valid,complete,hasPack;
  private double distance,bearing;
@@ -23,14 +24,14 @@ final class AdventureRadarView extends View {
  private void fill(int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
  private void stroke(int color,float width){p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(width);}
  private void text(Canvas c,String s,float x,float y,float size,int color,Paint.Align align,boolean bold){
-  fill(color);p.setTextAlign(align);p.setTextSize(size);p.setTypeface(bold?Typeface.DEFAULT_BOLD:Typeface.DEFAULT);c.drawText(s,x,y,p);
+  fill(color);p.setTextAlign(align);p.setTextSize(size);p.setTypeface(bold?heading:Typeface.DEFAULT);c.drawText(s,x,y,p);
  }
  @Override protected void onDraw(Canvas c){
   super.onDraw(c);float w=getWidth(),h=getHeight();if(w<1||h<1)return;
   c.drawColor(t.background);float size=Math.min(w,h),cx=w/2,cy=h*.50f,unit=size/320f;
   c.save();c.translate(cx,cy);c.scale(unit,unit);
-  fill(t.surface);c.drawCircle(0,0,127,p);
-  for(int i=1;i<=3;i++){stroke(t.grid,1.3f);c.drawCircle(0,0,38*i,p);}
+  fill(t.surface);c.drawRect(-124,-124,124,124,p);
+  for(int i=1;i<=3;i++){float r=38*i;stroke(t.grid,2);c.drawRect(-r,-r,r,r,p);}
   stroke(t.grid,1);c.drawLine(-122,0,122,0,p);c.drawLine(0,-122,0,122,p);
   for(int i=0;i<36;i++){double a=i*Math.PI/18;float x=(float)Math.sin(a),y=-(float)Math.cos(a);stroke(i%9==0?t.accent:t.grid,i%9==0?2.5f:1);c.drawLine(119*x,119*y,(i%9==0?108:114)*x,(i%9==0?108:114)*y,p);}
   text(c,"N",0,-135,17,t.gold,Paint.Align.CENTER,true);text(c,"E",139,6,15,t.text,Paint.Align.CENTER,true);text(c,"S",0,147,15,t.text,Paint.Align.CENTER,true);text(c,"W",-139,6,15,t.text,Paint.Align.CENTER,true);
@@ -38,8 +39,8 @@ final class AdventureRadarView extends View {
    double a=Math.toRadians(bearing);float dx=(float)Math.sin(a),dy=-(float)Math.cos(a);
    float length=(float)Math.max(32,Math.min(98,98*distance/Math.max(30,distance)));
    stroke(t.gold,3.5f);c.drawLine(0,0,dx*length,dy*length,p);
-   c.save();c.translate(dx*length,dy*length);c.rotate((float)bearing);arrow.reset();arrow.moveTo(0,-15);arrow.lineTo(10,9);arrow.lineTo(0,5);arrow.lineTo(-10,9);arrow.close();fill(t.gold);c.drawPath(arrow,p);c.restore();
-   fill(t.player);c.drawCircle(0,0,9,p);stroke(t.text,2);c.drawCircle(0,0,9,p);
+   c.save();c.translate(dx*length,dy*length);c.rotate((float)bearing);arrow.reset();arrow.moveTo(-4,-16);arrow.lineTo(4,-16);arrow.lineTo(4,-8);arrow.lineTo(12,-8);arrow.lineTo(12,0);arrow.lineTo(4,0);arrow.lineTo(4,12);arrow.lineTo(-4,12);arrow.lineTo(-4,0);arrow.lineTo(-12,0);arrow.lineTo(-12,-8);arrow.lineTo(-4,-8);arrow.close();fill(t.gold);c.drawPath(arrow,p);c.restore();
+   fill(t.player);c.drawRect(-8,-8,8,8,p);stroke(t.text,2);c.drawRect(-8,-8,8,8,p);
    text(c,"TY",0,25,11,t.player,Paint.Align.CENTER,true);
   }else if(complete){text(c,"3/3",0,8,38,t.gold,Paint.Align.CENTER,true);}
   else {text(c,hasPack?"GPS":"QUEST",0,7,24,t.text,Paint.Align.CENTER,true);}
