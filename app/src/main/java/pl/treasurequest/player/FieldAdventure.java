@@ -24,7 +24,7 @@ import org.json.JSONObject;
 final class FieldAdventure extends Dialog {
  interface OnReady {void accept(String json)throws Exception;}
  private static final String[] NAMES={"Start","Misja 1","Misja 2","Misja 3","Skarb"};
- private final Activity host;
+ private final Activity host; private final QuestTheme theme;
  private final Supplier<Location> fixes;
  private final OnReady onReady; private final Runnable resetStationary;
  private final SharedPreferences prefs;
@@ -33,9 +33,9 @@ final class FieldAdventure extends Dialog {
  private TextView instructions,quality,pointsView;
  private Button capture,undo,finish;
  private CheckBox approved;
- FieldAdventure(Activity host,Supplier<Location> fixes,Runnable resetStationary,OnReady onReady){
+ FieldAdventure(Activity host,QuestTheme theme,Supplier<Location> fixes,Runnable resetStationary,OnReady onReady){
   super(host,android.R.style.Theme_Material_NoActionBar);
-  this.host=host;this.fixes=fixes;this.onReady=onReady;this.resetStationary=resetStationary;
+  this.host=host;this.theme=theme;this.fixes=fixes;this.onReady=onReady;this.resetStationary=resetStationary;
   prefs=host.getSharedPreferences("field-draft",0);
   restore();
  }
@@ -50,21 +50,21 @@ final class FieldAdventure extends Dialog {
  private JSONArray point(int i)throws Exception{return new JSONArray().put(points[i][0]).put(points[i][1]);}
  private void persist(){try{JSONArray a=new JSONArray();for(int i=0;i<count;i++)a.put(point(i));prefs.edit().putString("points",a.toString()).apply();}catch(Exception ignored){}}
  private TextView text(LinearLayout root,String value,int size){
-  TextView t=new TextView(host);t.setText(value);t.setTextColor(Color.WHITE);t.setTextSize(size);root.addView(t);return t;
+  TextView t=new TextView(host);t.setText(value);t.setTextColor(theme.text);t.setTextSize(size);root.addView(t);return t;
  }
  private Button button(LinearLayout root,String title,Runnable action){
-  Button b=new Button(host);b.setText(title);b.setAllCaps(false);b.setOnClickListener(v->action.run());root.addView(b);return b;
+  Button b=new Button(host);b.setText(title);b.setAllCaps(false);b.setOnClickListener(v->action.run());ThemeStyle.button(b,theme);root.addView(b);return b;
  }
  @Override protected void onCreate(Bundle saved){
   super.onCreate(saved);requestWindowFeature(Window.FEATURE_NO_TITLE);
   ScrollView scroll=new ScrollView(host);LinearLayout root=new LinearLayout(host);root.setOrientation(LinearLayout.VERTICAL);
-  int pad=Math.round(18*host.getResources().getDisplayMetrics().density);root.setPadding(pad,pad,pad,pad);root.setBackgroundColor(0xff112128);scroll.addView(root);
+  int pad=Math.round(18*host.getResources().getDisplayMetrics().density);root.setPadding(pad,pad,pad,pad);root.setBackgroundColor(theme.background);scroll.addView(root);
   text(root,"P4.5 · Kalibracja punktów",24);
   text(root,"W dzień, z dorosłym: przejdź bezpieczną trasę po publicznych ścieżkach. Przy każdym punkcie zatrzymaj się na 10–20 sekund, aż pojawi się stabilna średnia GPS, a następnie zapisz punkt. Punkty i szkic pozostają na urządzeniu.",15);
   instructions=text(root,"",18);quality=text(root,"",15);pointsView=text(root,"",15);
   capture=button(root,"Zapisz aktualną pozycję",this::capture);
   undo=button(root,"Cofnij ostatni punkt",()->{if(count>0){count--;persist();approved.setChecked(false);render();}});
-  approved=new CheckBox(host);approved.setText("Sprawdziłem dostępność i bezpieczeństwo trasy oraz zgodę na umieszczenie skrzyni. Przygoda jest dla rodziny pod opieką dorosłego.");approved.setTextColor(Color.WHITE);root.addView(approved);
+  approved=new CheckBox(host);approved.setText("Sprawdziłem dostępność i bezpieczeństwo trasy oraz zgodę na umieszczenie skrzyni. Przygoda jest dla rodziny pod opieką dorosłego.");approved.setTextColor(theme.text);root.addView(approved);
   approved.setOnCheckedChangeListener((b,c)->render());
   finish=button(root,"Utwórz przygodę testową",this::finish);
   button(root,"Zamknij — zachowaj szkic",this::dismiss);
@@ -103,7 +103,7 @@ final class FieldAdventure extends Dialog {
  }
  private String makePack()throws Exception{
   JSONObject p=new JSONObject();
-  p.put("schema_version","0.3").put("coordinate_system","WGS84").put("title","Tajemnica trzech kluczy").put("theme","Fantasy").put("difficulty","Łatwy").put("navigation","map").put("mode","Współpraca rodzinna").put("audio",true).put("start",point(0));
+  p.put("schema_version","0.3").put("coordinate_system","WGS84").put("title","Tajemnica trzech kluczy").put("theme",theme.title).put("difficulty","Łatwy").put("navigation","map").put("mode","Współpraca rodzinna").put("audio",true).put("start",point(0));
   String[][] puzzles={{"Mam cztery nogi, ale nie chodzę. Co to jest?","stół","Możesz przy mnie zjeść obiad."},{"Ile boków ma trójkąt?","3","Policz trzy proste krawędzie."},{"Co pokazuje godziny, ale nie mówi?","zegar","Ma wskazówki lub cyfry."}};
   JSONArray missions=new JSONArray();
   for(int i=0;i<3;i++)missions.put(new JSONObject().put("id","field_"+(i+1)).put("location",point(i+1)).put("radius_m",FieldRules.RADIUS_M).put("q",puzzles[i][0]).put("a",puzzles[i][1]).put("hint",puzzles[i][2]));

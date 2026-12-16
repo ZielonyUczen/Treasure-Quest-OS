@@ -41,7 +41,7 @@ import javax.net.ssl.HttpsURLConnection;
 /** Full-window, optional online map. Only the current quest target is provided. */
 final class MapScreen extends Dialog {
  private static final String AGENT="TreasureQuestOS/0.3 (Android; private alpha)";
- private final Activity host;
+ private final Activity host; private final QuestTheme theme;
  private final double[] start;
  private double[] target;
  private int stage;
@@ -55,16 +55,16 @@ final class MapScreen extends Dialog {
  private long lastRequest=-10000;
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
 
- MapScreen(Activity host,double[] start,double[] target,int stage){
+ MapScreen(Activity host,double[] start,double[] target,int stage,QuestTheme theme){
   super(host,android.R.style.Theme_Material_NoActionBar);
-  this.host=host;this.start=start.clone();this.target=target.clone();this.stage=stage;
+  this.host=host;this.theme=theme;this.start=start.clone();this.target=target.clone();this.stage=stage;
  }
  private int dp(int n){return Math.round(n*host.getResources().getDisplayMetrics().density);}
  private TextView panel(String text,int size){
-  TextView t=new TextView(host);t.setText(text);t.setTextColor(Color.WHITE);t.setTextSize(size);t.setPadding(dp(10),dp(5),dp(10),dp(5));return t;
+  TextView t=new TextView(host);t.setText(text);t.setTextColor(theme.text);t.setTextSize(size);t.setPadding(dp(10),dp(5),dp(10),dp(5));return t;
  }
  private Button button(LinearLayout row,String title,View.OnClickListener action){
-  Button b=new Button(host);b.setText(title);b.setAllCaps(false);b.setTextSize(12);b.setOnClickListener(action);
+  Button b=new Button(host);b.setText(title);b.setAllCaps(false);b.setTextSize(12);b.setOnClickListener(action);ThemeStyle.button(b,theme);
   row.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));return b;
  }
  @Override protected void onCreate(Bundle saved){
@@ -82,14 +82,14 @@ final class MapScreen extends Dialog {
   map.getController().setZoom(17.0);
   map.getController().setCenter(new GeoPoint(start[0],start[1]));
   frame.addView(map,new FrameLayout.LayoutParams(-1,-1));
-  goal=new Marker(map);goal.setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_BOTTOM);goal.setPosition(new GeoPoint(target[0],target[1]));goal.setTitle(stage==3?"Skarb":"Misja "+(stage+1));map.getOverlays().add(goal);
+  goal=new Marker(map);goal.setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_BOTTOM);goal.setPosition(new GeoPoint(target[0],target[1]));goal.setTitle(stage==3?"Skarb":"Misja "+(stage+1));GradientDrawable targetDot=new GradientDrawable();targetDot.setShape(GradientDrawable.RECTANGLE);targetDot.setCornerRadius(dp(theme.radius));targetDot.setColor(theme.route);targetDot.setStroke(dp(2),Color.WHITE);targetDot.setSize(dp(26),dp(26));goal.setIcon(targetDot);goal.setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER);map.getOverlays().add(goal);
   player=new Marker(map);player.setAnchor(Marker.ANCHOR_CENTER,Marker.ANCHOR_CENTER);player.setTitle("Twoja pozycja GPS");
-  GradientDrawable dot=new GradientDrawable();dot.setShape(GradientDrawable.OVAL);dot.setColor(0xff1685ff);dot.setStroke(dp(2),Color.WHITE);dot.setSize(dp(22),dp(22));player.setIcon(dot);
-  LinearLayout top=new LinearLayout(host);top.setOrientation(LinearLayout.VERTICAL);top.setBackgroundColor(0xe61a292c);
-  top.addView(panel("TREASURE QUEST · MAPA",18));gps=panel("GPS: oczekiwanie na pomiar",14);top.addView(gps);
+  GradientDrawable dot=new GradientDrawable();dot.setShape(GradientDrawable.OVAL);dot.setColor(theme.player);dot.setStroke(dp(2),Color.WHITE);dot.setSize(dp(22),dp(22));player.setIcon(dot);
+  LinearLayout top=new LinearLayout(host);top.setOrientation(LinearLayout.VERTICAL);top.setBackgroundColor(theme.background);
+  TextView heading=panel(theme.title.toUpperCase(Locale.ROOT)+" · MAPA",18);heading.setTextColor(theme.accent);top.addView(heading);gps=panel("GPS: oczekiwanie na pomiar",14);top.addView(gps);
   summary=panel("Trasa: wybierz Wyznacz",13);top.addView(summary);
   FrameLayout.LayoutParams topParams=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);frame.addView(top,topParams);
-  LinearLayout bottom=new LinearLayout(host);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setBackgroundColor(0xe61a292c);
+  LinearLayout bottom=new LinearLayout(host);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setBackgroundColor(theme.background);
   LinearLayout row=new LinearLayout(host);
   button(row,"Zadania / radar",v->dismiss());button(row,"Wycentruj",v->recenter());
   routeButton=button(row,"Wyznacz",v->askRoute());routeButton.setEnabled(false);bottom.addView(row);
@@ -158,7 +158,7 @@ final class MapScreen extends Dialog {
     double distance=r.getDouble("distance"),seconds=r.getDouble("duration");
     if(!Double.isFinite(distance)||distance<0||!Double.isFinite(seconds)||seconds<0)throw new java.io.IOException("Nieprawidłowa trasa");
     host.runOnUiThread(()->{if(closed)return;busy=false;routeButton.setEnabled(usable(fix));if(stage!=requestedStage||target[0]!=destination[0]||target[1]!=destination[1])return;
-     if(route!=null)map.getOverlays().remove(route);route=new Polyline();route.setPoints(line);route.setColor(0xff176ae4);route.setWidth(dp(5));map.getOverlays().add(0,route);
+     if(route!=null)map.getOverlays().remove(route);route=new Polyline();route.setPoints(line);route.setColor(theme.route);route.setWidth(dp(5));map.getOverlays().add(0,route);
      summary.setText(String.format(Locale.US,"Trasa: %.0f m · ok. %d min (od wyznaczenia)",distance,Math.max(1,Math.round(seconds/60))));map.invalidate();
     });
    }catch(Exception e){host.runOnUiThread(()->{if(closed)return;busy=false;routeButton.setEnabled(usable(fix));if(stage!=requestedStage)return;if(route!=null){map.getOverlays().remove(route);route=null;map.invalidate();}summary.setText("Brak trasy online · użyj radaru i dostępnych ścieżek");});}
