@@ -15,6 +15,11 @@ import java.util.Set;
  * <p>Preview never saves, never plays and never mutates the draft: it reports what a
  * reader would see and what blocks saving or exporting. JSON schema 1.0 and the
  * legacy 0.1–0.3 documents remain accepted.</p>
+ *
+ * <p>The rules mirror {@link AdventurePack}: the preview must never report a draft
+ * as ready when the production parser would reject it. Differences that the
+ * production parser intentionally tolerates (for example an over-long story or a
+ * non-text difficulty label) are warnings, not errors.</p>
  */
 final class StudioPreview {
     private static final int MAX_TITLE = 100;
@@ -139,9 +144,22 @@ final class StudioPreview {
             if (!version.isEmpty() && !isLegacy(version) && !"1.0".equals(version)) {
                 issue(model, Severity.ERROR, "Nieobsługiwana wersja pakietu: " + version);
             }
+            boolean legacy = isLegacy(version);
 
-            model.title = text(pack, "title", MAX_TITLE, model);
-            model.theme = text(pack, "theme", 30, model);
+            // AdventurePack requires play_mode to match the coordinate system for
+            // schema 1.0 and to match it when present in legacy documents.
+            String mode = model.demo ? "demo" : "field";
+            if (pack.has("play_mode")) {
+                Object playMode = pack.get("play_mode");
+                if (!(playMode instanceof String) || !mode.equals(playMode)) {
+                    issue(model, Severity.ERROR, "Pole play_mode musi być \"" + mode + "\" zgodne z układem współrzędnych.");
+                }
+            } else if (!legacy) {
+                issue(model, Severity.ERROR, "Brak pola play_mode.");
+            }
+
+            model.title = textOrDefault(pack, "title", MAX_TITLE, legacy ? "Treasure Quest" : null, model);
+            model.theme = textOrDefault(pack, "theme", 30, legacy ? "Explorer" : null, model);
             if (!model.theme.isEmpty()) {
                 QuestTheme parsed = QuestTheme.parse(model.theme);
                 if (!parsed.title.equalsIgnoreCase(model.theme)) {
@@ -156,7 +174,9 @@ final class StudioPreview {
                     issue(model, Severity.WARNING, "Brak etykiety trudności.");
                 }
             } else if (difficulty != null) {
-                issue(model, Severity.ERROR, "Pole difficulty musi być tekstem.");
+                // AdventurePack does not type-check difficulty; surface it without
+                // blocking a document that production would accept.
+                issue(model, Severity.WARNING, "Pole difficulty nie jest tekstem (pominięte w podglądzie).");
             }
 
             Object story = pack.opt("story");
@@ -165,7 +185,8 @@ final class StudioPreview {
                 if (model.story.trim().isEmpty()) {
                     issue(model, Severity.WARNING, "Brak wprowadzenia fabularnego.");
                 } else if (model.story.length() > MAX_STORY) {
-                    issue(model, Severity.ERROR, "Fabuła: maksymalnie 2000 znaków.");
+                    // AdventurePack has no story limit; the editor enforces 2000.
+                    issue(model, Severity.WARNING, "Fabuła: dłuższa niż 2000 znaków (edytor ogranicza długość).");
                 }
             } else if (story != null) {
                 issue(model, Severity.ERROR, "Pole story musi być tekstem.");
@@ -207,29 +228,25 @@ final class StudioPreview {
                 } else {
                     model.route.add(new double[]{x, y});
                 }
-                Object physical = treasure.opt("physical");
-                if (physical instanceof Boolean && (Boolean) physical) {
-                    issue(model, Severity.WARNING, "Skarb fizyczny: symulacja nie obsługuje zamka mechanicznego.");
+                // AdventurePack rejects any physical value other than JSON false.
+                if (treasure.has("physical") && !Boolean.FALSE.equals(treasure.get("physical"))) {
+                    issue(model, Severity.ERROR, "Skarb fizyczny: demo nie obsługuje zamka mechanicznego.");
                 }
             } else {
-                JSONArray location = treasure.optJSONArray("location");
-                Double latitude = coordinate(location, 0);
-                Double longitude = coordinate(location, 1);
-                if (latitude == null || longitude == null || !GpsGate.valid(latitude, longitude)) {
-                    issue(model, Severity.ERROR, "Skarb: wymagane poprawne współrzędne WGS84.");
+                double[] point = coordinatePair(treasure.optJSONArray("location"));
+                if (point == null) {
+                    issue(model, Severity.ERROR, "Skarb: wymagane poprawne współrzędne WGS84 (dwa elementy).");
                 } else {
-                    model.route.add(new double[]{latitude, longitude});
+                    model.route.add(point);
                 }
             }
 
             if (!model.demo) {
-                JSONArray start = pack.optJSONArray("start");
-                Double latitude = coordinate(start, 0);
-                Double longitude = coordinate(start, 1);
-                if (latitude == null || longitude == null || !GpsGate.valid(latitude, longitude)) {
-                    issue(model, Severity.ERROR, "Punkt startowy: wymagane poprawne współrzędne WGS84.");
+                double[] start = coordinatePair(pack.optJSONArray("start"));
+                if (start == null) {
+                    issue(model, Severity.ERROR, "Punkt startowy: wymagane poprawne współrzędne WGS84 (dwa elementy).");
                 } else {
-                    model.route.add(0, new double[]{latitude, longitude});
+                    model.route.add(0, start);
                 }
             }
 
@@ -241,7 +258,7 @@ final class StudioPreview {
     }
 
     private static boolean isLegacy(String version) {
-        return "0.1".equals(version) || "0.2".equals(version) || "0.3".equals(version);
+        return version.isEmpty() || "0.1".equals(version) || "0.2".equals(version) || "0.3".equals(version);
     }
 
     private static Mission mission(JSONObject raw, int index, boolean demo, Set<String> tokens, Model model) {
@@ -273,18 +290,23 @@ final class StudioPreview {
                 y = pointY;
             }
         } else {
-            JSONArray location = raw.optJSONArray("location");
-            Double latitudeValue = coordinate(location, 0);
-            Double longitudeValue = coordinate(location, 1);
-            if (latitudeValue == null || longitudeValue == null || !GpsGate.valid(latitudeValue, longitudeValue)) {
-                issue(model, Severity.ERROR, "Misja " + (index + 1) + ": wymagane poprawne współrzędne WGS84.");
+            double[] point = coordinatePair(raw.optJSONArray("location"));
+            if (point == null) {
+                issue(model, Severity.ERROR, "Misja " + (index + 1) + ": wymagane poprawne współrzędne WGS84 (dwa elementy).");
             } else {
-                latitude = latitudeValue;
-                longitude = longitudeValue;
+                latitude = point[0];
+                longitude = point[1];
             }
-            Double radius = number(raw, "radius_m");
-            if (radius != null && (radius < 10 || radius > 80)) {
-                issue(model, Severity.ERROR, "Misja " + (index + 1) + ": promień musi wynosić 10–80 m.");
+            if (raw.has("radius_m")) {
+                Object radiusValue = raw.opt("radius_m");
+                if (!(radiusValue instanceof Number)) {
+                    issue(model, Severity.ERROR, "Misja " + (index + 1) + ": promień musi być liczbą 10–80 m.");
+                } else {
+                    double radius = ((Number) radiusValue).doubleValue();
+                    if (radius < 10 || radius > 80) {
+                        issue(model, Severity.ERROR, "Misja " + (index + 1) + ": promień musi wynosić 10–80 m.");
+                    }
+                }
             }
             if (!CameraMissionRules.TEXT.equals(type)) {
                 String token = raw.optString("camera_token", "");
@@ -365,14 +387,29 @@ final class StudioPreview {
         return text;
     }
 
-    private static Double number(JSONObject object, String key) {
-        Object value = object.opt(key);
-        return value instanceof Number ? ((Number) value).doubleValue() : null;
+    /** Legacy documents without title/theme default as AdventurePack.parse does. */
+    private static String textOrDefault(JSONObject object, String key, int max, String legacyDefault, Model model) {
+        if (!object.has(key)) {
+            if (legacyDefault != null) return legacyDefault;
+            issue(model, Severity.ERROR, "Pole " + key + " nie może być puste.");
+            return "";
+        }
+        return text(object, key, max, model);
     }
 
-    private static Double coordinate(JSONArray array, int index) {
-        if (array == null || index >= array.length()) return null;
-        Object value = array.opt(index);
+    /** Exactly two WGS84 numbers, matching AdventurePack.gps (length and range). */
+    private static double[] coordinatePair(JSONArray array) {
+        if (array == null || array.length() != 2) return null;
+        Object first = array.opt(0);
+        Object second = array.opt(1);
+        if (!(first instanceof Number) || !(second instanceof Number)) return null;
+        double latitude = ((Number) first).doubleValue();
+        double longitude = ((Number) second).doubleValue();
+        return GpsGate.valid(latitude, longitude) ? new double[]{latitude, longitude} : null;
+    }
+
+    private static Double number(JSONObject object, String key) {
+        Object value = object.opt(key);
         return value instanceof Number ? ((Number) value).doubleValue() : null;
     }
 

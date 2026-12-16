@@ -1,5 +1,7 @@
 package pl.treasurequest.player;
 
+import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.Test;
 
@@ -116,14 +118,105 @@ public class StudioPreviewTest {
             draft.put("theme","Explorer");
             draft.put("story","Fabuła");
             draft.put("audio",true);
-            draft.put("start",new org.json.JSONArray().put(51.5).put(-0.1));
-            draft.put("treasure",new org.json.JSONArray().put(51.6).put(-0.2));
-            JSONObject mission=new JSONObject().put("q","Q").put("a","A").put("hint","H").put("location",new org.json.JSONArray().put(51.51).put(-0.11)).put("radius_m",30);
-            draft.put("missions",new org.json.JSONArray().put(mission));
+            draft.put("start",new JSONArray().put(51.5).put(-0.1));
+            draft.put("treasure",new JSONArray().put(51.6).put(-0.2));
+            JSONObject mission=new JSONObject().put("q","Q").put("a","A").put("hint","H").put("location",new JSONArray().put(51.51).put(-0.11)).put("radius_m",30);
+            draft.put("missions",new JSONArray().put(mission));
         }catch(Exception e){
             fail("Construct draft: "+e.getMessage());
         }
         StudioPreview.Model model=StudioPreview.preview(draft);
         assertTrue(model.errors()>0);
+    }
+
+    private static boolean productionAccepts(JSONObject pack){
+        try{
+            AdventurePack.parse(pack.toString());
+            return true;
+        }catch(JSONException e){
+            return false;
+        }
+    }
+
+    /** Studio preview must never accept a draft that the production pack parser rejects. */
+    private static void assertParityWithProduction(JSONObject draft){
+        boolean previewReady=StudioPreview.preview(draft).ready();
+        assertEquals("preview/prod parity for " + draft.optString("title"),
+                productionAccepts(draft), previewReady);
+    }
+
+    @Test public void playModeMismatchIsRejectedLikeProduction()throws Exception{
+        JSONObject draft=fieldDraft();
+        draft.put("play_mode","demo");
+        assertParityWithProduction(draft);
+    }
+
+    @Test public void missingPlayModeOnOneZeroIsRejectedLikeProduction()throws Exception{
+        JSONObject draft=fieldDraft();
+        draft.remove("play_mode");
+        assertParityWithProduction(draft);
+    }
+
+    @Test public void legacyMismatchedPlayModeIsRejectedLikeProduction()throws Exception{
+        JSONObject draft=new JSONObject(BackupFixtures.legacyFieldPack());
+        draft.put("schema_version","0.3");
+        draft.put("play_mode","demo");
+        assertParityWithProduction(draft);
+    }
+
+    @Test public void demoPhysicalTreasureIsRejectedLikeProduction()throws Exception{
+        JSONObject draft=StudioDraft.template(QuestTheme.EXPLORER,false);
+        draft.getJSONObject("treasure").put("physical",true);
+        assertParityWithProduction(draft);
+    }
+
+    @Test public void demoNonBooleanPhysicalIsRejectedLikeProduction()throws Exception{
+        JSONObject draft=StudioDraft.template(QuestTheme.EXPLORER,false);
+        draft.getJSONObject("treasure").put("physical","false");
+        assertParityWithProduction(draft);
+    }
+
+    @Test public void demoFalsePhysicalIsAcceptedLikeProduction()throws Exception{
+        JSONObject draft=StudioDraft.template(QuestTheme.EXPLORER,false);
+        draft.getJSONObject("treasure").put("physical",false);
+        assertParityWithProduction(draft);
+        assertTrue(StudioPreview.preview(draft).ready());
+    }
+
+    @Test public void stringRadiusIsRejectedLikeProduction()throws Exception{
+        JSONObject draft=fieldDraft();
+        draft.getJSONArray("missions").getJSONObject(0).put("radius_m","30");
+        assertParityWithProduction(draft);
+    }
+
+    @Test public void threeElementLocationIsRejectedLikeProduction()throws Exception{
+        JSONObject draft=fieldDraft();
+        JSONArray location=draft.getJSONArray("missions").getJSONObject(0).getJSONArray("location");
+        JSONArray three=new JSONArray().put(location.get(0)).put(location.get(1)).put(0);
+        draft.getJSONArray("missions").getJSONObject(0).put("location",three);
+        assertParityWithProduction(draft);
+    }
+
+    @Test public void legacyMissingTitleDefaultsLikeProduction()throws Exception{
+        JSONObject draft=new JSONObject(BackupFixtures.normalizedFieldPack());
+        draft.remove("schema_version");
+        draft.remove("play_mode");
+        draft.remove("title");
+        assertParityWithProduction(draft);
+        assertEquals("Treasure Quest",StudioPreview.preview(draft).title);
+    }
+
+    @Test public void longStoryIsWarningNotBlockingLikeProduction()throws Exception{
+        JSONObject draft=fieldDraft();
+        draft.put("story","x".repeat(2500));
+        assertParityWithProduction(draft);
+        assertTrue(StudioPreview.preview(draft).warnings()>0);
+    }
+
+    @Test public void nonStringDifficultyIsWarningNotBlockingLikeProduction()throws Exception{
+        JSONObject draft=fieldDraft();
+        draft.put("difficulty",5);
+        assertParityWithProduction(draft);
+        assertTrue(StudioPreview.preview(draft).warnings()>0);
     }
 }
