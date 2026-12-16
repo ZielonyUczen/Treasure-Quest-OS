@@ -1,42 +1,68 @@
-# Treasure Quest OS — Pixel Adventure
+# Treasure Quest OS — Android QA candidate (P9 / P11 / P12 / P15)
 
-**Stan: P7 Stable Signed Alpha / P9 Pixel Adventure (aktywny). P8, P10, P13 i P14 odłożone decyzją właściciela.** Aktualizacja 16.12.2026.
+**Stan:** aplikacja debug działa i jest uruchamiona na urządzeniu testowym. P9, P11, P12 i P15 są zintegrowane na gałęzi `p11p12/integration` (kod `6874744b8bcea48726612463f578b65757a2859b`, ten plik README `3e496d5`). P16 (kandydat wydania Android) czeka na decyzję o buildzie release/signing. P8, P10, P13 i P14 pozostają odłożone. Aktualizacja: 16.12.2026.
 
-System przygodowej gry Android, lokalnego Adventure Studio, urządzenia Waveshare ESP32-S3 oraz przyszłej inteligentnej skrzyni.
+## Co jest w tej wersji
 
-## Aktualny stan projektu
+- **Android:** HUD i ekwipunek napędzane stanem silnika, typografia Pixelify Sans z launcherem, czytelny podgląd przygody w Studio (read-only, walidacja bez zapisu), wersjonowany backup/restore z atomowym zapisem, offline: pakiet MBTiles + trasy wstępnie policzone + jawny fallback linii prostej.
+- **Testy runtime:** 6/6 testów instrumentowanych (2× podstawowa ścieżka, 2× Studio Espresso, 2× offline MBTiles/trasa), 128/128 testów JVM.
+- **Firmware:** ESP32-S3 V1/V2 i symulacja Smart Chest (C3) — buildy CI zielone, sprzęt fizyczny nieweryfikowany.
+- **Edytor/generator/export WGS84** z fazy P4 — nadal częścią repo, ale nie jest to główny cel Android QA.
 
-| Obszar | Stan |
-|---|---|
-| Android P7 | CI PASS; podpisany pakiet Alpha dostępny |
-| P8 | Plan i 17 scenariuszy; użytkownik zgłosił działanie aplikacji; szczegółowe testy fizyczne niepotwierdzone |
-| P9 | Pixel art, blokowy radar, tekstury, ikony i adaptacyjne menu; build/lint/regresje i emulator PASS w run 49760499492; dalsze zmiany wymagają nowego CI |
-| ESP32 V1/V2 | Wcześniejszy CI PASS dla obu wariantów; sprzęt fizyczny niezweryfikowany |
-| Smart Chest | CI symulacji PASS na main; brak fizycznego sterownika i mechanizmu |
+## Stan i dowody
 
-[MASTER CHECKLIST — 98 wymagań](docs/MASTER-CHECKLIST.md): 72 implementacje, 17 częściowych, 9 brakujących lub niepotwierdzonych. To klasyfikacja implementacji, nie gotowość produktu.
+| Obszar | Stan | Dowód |
+|---|---|---|
+| Android P9/P11/P12/P15 | zintegrowane, CI 3/3 PASS na `6874744` | runy `49831848390`, `49831853325`, `49831858356` |
+| Testy JVM | 128/128, 0 failures/errors/skipped | `app/build/test-results/testDebugUnitTest` |
+| Testy instrumentowane | 6/6 OK | `app/build/outputs/androidTest-results/connected/debug` |
+| Lint | 0 errors, 56 warningów (głównie istniejące) | `app/build/reports/lint-results-debug.txt` |
+| Build debug | SUCCESS, APK w `app/build/outputs/apk/debug/app-debug.apk` | lokalnie i CI |
+| ESP32 V1/V2 | build PASS | CI `49831853325` |
+| Smart Chest C3 | symulacja PASS | CI `49831858356` |
+| P8 fizyczne | NOT_RUN | brak urządzenia/protokołu |
+| P16 wydanie | BLOCKED na decyzji release/signing | brak build type release i podpisu |
 
-## Uruchomienie i dokumentacja bieżąca
+Ręczne tap/swipe Studio/Backup/MapScreen były BLOCKED przez emulator (physical 320×480 vs override 1080×1440), nie przez kod; automatyczne Espresso i warstwa danych offline przechodzą. Ręczny eksport/restore backupu został udokumentowany śladem `window69.xml`.
 
-- [Android P7: pobranie Stable Signed Alpha i QA](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49734809108). Rozpakuj artefakt, sprawdź SHA-256 i zaufany pin certyfikatu, zabezpiecz dane przed instalacją.
-- [P8 — procedura testów fizycznych](docs/P8-FIELD-VALIDATION.md) i [rejestr wyników](tests/p8-field-validation.csv).
-- [P9 — plan Pixel Adventure](docs/P9-PIXEL-ADVENTURE.md).
-- [ESP32: instrukcje budowy i identyfikacja rewizji](firmware/README.md), [CI V1/V2](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49710480970).
-- [Smart Chest: symulacja](chest/README.md), [bramka sprzętowa](firmware/P6-PHYSICAL-CHEST.md), [CI](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49704099744).
+## Budowa i uruchomienie
 
-Android wymaga JDK 17, Gradle 8.9 i SDK 35 według bieżącego [workflow](.github/workflows/android-apk.yml). [CI P9](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions?query=branch%3Ap9%2Fpixel-adventure) run 49760499492 PASS po naprawie instalacji. Kolejne zmiany wymagają nowej weryfikacji; APK debug wyłącznie do QA, bez stabilnego podpisu. Nie zmieniaj polityki podpisywania bez weryfikacji. Nie uruchamiaj fizycznego zamka na podstawie symulacji lub zwykłego statusu gry.
+Wymagania: JDK 17 lub 21, Android SDK Platform 35, Gradle 8.9 (CI) lub 8.10.2 (lokalnie). `local.properties` z `sdk.dir=...`.
 
-## Dokumentacja techniczna
+```
+gradle :app:assembleDebug :app:lintDebug :app:testDebugUnitTest --offline
+gradle :app:connectedDebugAndroidTest --offline   # emulator/API 34
+```
 
-- [Adventure JSON](docs/P7.A-JSON-SCHEMA.md), [silnik](docs/P7.A-ENGINE-IMPLEMENTATION.md), [Studio](docs/P7.A.6-STUDIO.md), [World UI](docs/P7.A.7-WORLD-UI.md), [QR](docs/P7.5-CAMERA-MISSIONS.md), [integracja i QA](docs/P7.A.8-INTEGRATION-TESTING.md).
-- [Mapy](P4.3-MAPS.md), [GPS](P4.5-CALIBRATION.md), [multiplayer](P4.6-MULTIPLAYER.md), [audio](P4.7-AUDIO.md), [motywy](P4.8-THEMES.md), [biblioteka](P7.3-LIBRARY-AND-COMPASS.md).
+Debug APK: `app/build/outputs/apk/debug/app-debug.apk`. To build QA (`debuggable=true`), **nie stable** i nie upgrade danych.
 
-Starsze dokumenty etapowe są zachowane jako historia decyzji: ich informacje o braku APK i dawnych ograniczeniach mogą być nieaktualne. Stan bieżący ustala master checklist oraz dowody CI. [Poprzedni README P8 wraz z historycznym opisem P4.1](https://github.com/ZielonyUczen/Treasure-Quest-OS/blob/ada2ed5e03284155e6b874ca2d35eb0f1198adc9/README.md). Nie usunięto źródeł, starszych gałęzi ani historii.
+Instalacja/uruchomienie przez ADB:
+
+```
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n pl.treasurequest.player/.MainActivity
+```
+
+Uprawnienia: lokalizacja „podczas korzystania z aplikacji” (bez tła), kamera/oprogramowanie skanera QR tylko gdy potrzebne. Offline: instalacja pakietu z manifestu/SHA256, weryfikacja kafli i tras; bez pakietu brak linii trasy (jawny fallback). Backup/restore: eksport przez SAF, przywrócenie z potwierdzeniem nadpisania; dane lokalne, bez konta.
+
+## Testy i ograniczenia
+
+- Unit: 128 (w tym Studio parity, backup/restore, offline manifest/dowloader/trasy).
+- Instrumented: 6/6 (Adventure 2, Studio 2, Offline 2).
+- Firmware/chest: buildy CI; brak testów fizycznych.
+- Ograniczenia: brak builda release/signing (S1 OPEN), P8 nieuruchomione, ręczne UI na emulatorze ograniczone rozdzielczością, follow-upy: HUD GPS (`shownArrival`), pozycja 4 Ustawień → dialog CAMERA, `RouteRules` profil `driving` w `routed-foot`, symlink w `OfflinePackage.verifyContents`, restore niewtransakcyjny między magazynami, allowlista tylko envelope (metadata w pack przechodzi round-trip).
+- Nie deklarować 1.0 ani stable przed fizycznymi bramkami i decyzją o podpisie.
+
+## Dokumentacja
+
+- [Roadmapa](docs/ACTIVE-ROADMAP.md), [Master Checklist](docs/MASTER-CHECKLIST.md), [P15 plan](docs/P15-PLAN.md), [znane ograniczenia](docs/KNOWN-LIMITATIONS.md), [macierz dowodów](docs/EVIDENCE-MATRIX.md).
+- [Backup/restore](docs/P11-BACKUP-RESTORE.md), [offline](docs/P12.2-OFFLINE-IMPLEMENTATION.md), [Studio](docs/P7.A.6-STUDIO.md), [JSON](docs/P7.A-JSON-SCHEMA.md), [firmware](firmware/README.md), [chest](chest/README.md).
+- [Zespół/Hermes](docs/HERMES-TEAM.md). Starsze dokumenty etapowe zostają jako historia decyzji.
 
 ## Następny krok
 
-[Aktywna roadmapa i podział zadań](docs/ACTIVE-ROADMAP.md) oraz [instrukcje dla agentów](AGENTS.md). Kolejność: P9 → P11 → P12 → P15 (programowe QA) → kandydat wydania Android. P8, P10, P13 i P14 pozostają odłożone; nie deklarować pełnego 1.0 przed spełnieniem fizycznych bramek.
+P16 (kandydat Android) po decyzji A0 o release buildzie/signingu; potem CI i weryfikacja artefaktu. P8/P10/P13/P14 bez zgody nie wracamy.
 
 ## CI maintenance
 
-Node.js 24 actions retained; Android command-line tools pinned to 12266719 after the emulator startup failure in run 49773240970. All three workflows enabled for their relevant changes on P9. No physical hardware acceptance or stable signing on P9. See [Hermes team](docs/HERMES-TEAM.md).
+Trzy workflowy (Android, ESP32, Chest) uruchamiane na `p11p12/integration`; Android/Gradle 8.9, ESP-IDF v5.4.3, chest C3. Brak fizycznej akceptacji i stable signing na tej gałęzi.
