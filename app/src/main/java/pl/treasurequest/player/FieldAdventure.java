@@ -26,16 +26,16 @@ final class FieldAdventure extends Dialog {
  private static final String[] NAMES={"Start","Misja 1","Misja 2","Misja 3","Skarb"};
  private final Activity host;
  private final Supplier<Location> fixes;
- private final OnReady onReady;
+ private final OnReady onReady; private final Runnable resetStationary;
  private final SharedPreferences prefs;
  private final double[][] points=new double[FieldRules.COUNT][2];
  private int count;
  private TextView instructions,quality,pointsView;
  private Button capture,undo,finish;
  private CheckBox approved;
- FieldAdventure(Activity host,Supplier<Location> fixes,OnReady onReady){
+ FieldAdventure(Activity host,Supplier<Location> fixes,Runnable resetStationary,OnReady onReady){
   super(host,android.R.style.Theme_Material_NoActionBar);
-  this.host=host;this.fixes=fixes;this.onReady=onReady;
+  this.host=host;this.fixes=fixes;this.onReady=onReady;this.resetStationary=resetStationary;
   prefs=host.getSharedPreferences("field-draft",0);
   restore();
  }
@@ -59,8 +59,8 @@ final class FieldAdventure extends Dialog {
   super.onCreate(saved);requestWindowFeature(Window.FEATURE_NO_TITLE);
   ScrollView scroll=new ScrollView(host);LinearLayout root=new LinearLayout(host);root.setOrientation(LinearLayout.VERTICAL);
   int pad=Math.round(18*host.getResources().getDisplayMetrics().density);root.setPadding(pad,pad,pad,pad);root.setBackgroundColor(0xff112128);scroll.addView(root);
-  text(root,"P4.4 · Organizator przygody",24);
-  text(root,"W dzień, z dorosłym: przejdź bezpieczną trasę po publicznych ścieżkach. Przy każdym punkcie zatrzymaj się na około 10 sekund i zapisz świeży pomiar GPS. Punkty i szkic pozostają na urządzeniu.",15);
+  text(root,"P4.5 · Kalibracja punktów",24);
+  text(root,"W dzień, z dorosłym: przejdź bezpieczną trasę po publicznych ścieżkach. Przy każdym punkcie zatrzymaj się na 10–20 sekund, aż pojawi się stabilna średnia GPS, a następnie zapisz punkt. Punkty i szkic pozostają na urządzeniu.",15);
   instructions=text(root,"",18);quality=text(root,"",15);pointsView=text(root,"",15);
   capture=button(root,"Zapisz aktualną pozycję",this::capture);
   undo=button(root,"Cofnij ostatni punkt",()->{if(count>0){count--;persist();approved.setChecked(false);render();}});
@@ -73,7 +73,7 @@ final class FieldAdventure extends Dialog {
  @Override protected void onStart(){super.onStart();Window w=getWindow();if(w!=null){w.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}}
  private boolean usable(Location l){return l!=null&&l.hasAccuracy()&&FieldRules.usable(l.getLatitude(),l.getLongitude(),l.getAccuracy(),SystemClock.elapsedRealtime()-l.getElapsedRealtimeNanos()/1000000);}
  void updateFix(){if(quality==null)return;Location l=fixes.get();
-  quality.setText(l==null?"GPS: czekam na świeży pomiar":String.format(Locale.US,"GPS ±%.1f m · %s",l.hasAccuracy()?l.getAccuracy():Double.NaN,usable(l)?"gotowy":"wymagana dokładność do 10 m"));
+  quality.setText(l==null?"GPS: czekam na stabilną serię pomiarów (min. 8 s)":String.format(Locale.US,"GPS ±%.1f m · %s",l.hasAccuracy()?l.getAccuracy():Double.NaN,usable(l)?"gotowy":"wymagana dokładność do 10 m"));
   capture.setEnabled(count<FieldRules.COUNT&&usable(l));
  }
  private void render(){
@@ -90,7 +90,7 @@ final class FieldAdventure extends Dialog {
   if(!FieldRules.separated(points,count,l.getLatitude(),l.getLongitude())){
    new AlertDialog.Builder(host).setMessage("Ten punkt jest bliżej niż 60 m od wcześniej zapisanego punktu. Wybierz inną dostępną ścieżkę.").setPositiveButton("OK",null).show();return;
   }
-  points[count][0]=l.getLatitude();points[count][1]=l.getLongitude();count++;persist();approved.setChecked(false);render();
+  points[count][0]=l.getLatitude();points[count][1]=l.getLongitude();count++;persist();resetStationary.run();approved.setChecked(false);render();
  }
  private void finish(){
   double length=FieldRules.length(points,count);if(count!=FieldRules.COUNT||length<300||length>500||!approved.isChecked())return;
