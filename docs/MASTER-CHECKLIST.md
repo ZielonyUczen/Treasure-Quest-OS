@@ -5,8 +5,8 @@ Aktualizacja: 16.12.2026. Gałąź robocza P9; podstawa audytu kodu i dokumentac
 | Status | Liczba |
 |---|---:|
 | Implementacja | 72 |
-| Częściowo | 16 |
-| Brak / niepotwierdzone | 10 |
+| Częściowo | 17 |
+| Brak / niepotwierdzone | 9 |
 | Razem | 98 |
 
 ## Dowody CI i stan gałęzi
@@ -15,7 +15,7 @@ Aktualizacja: 16.12.2026. Gałąź robocza P9; podstawa audytu kodu i dokumentac
 - [Firmware run 49710480970](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49710480970): PASS V1 i V2, regresja native i ESP-IDF build; wcześniejszy commit 1617ed3f30e70f4d856c28be32d71f5fecf9dfb3. Brak dowodu fizycznego LCD/dotyku/połączenia.
 - [Chest run 49704099744](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49704099744): success na main, commit 6c13742804da3e82b51fa51a7b8b8a22628161dd; symulacja, nie fizyczny mechanizm.
 - P8: plan i 17 scenariuszy; raport użytkownika o działaniu aplikacji bez indywidualnych wyników; nie oznaczamy wszystkich testów PASS.
-- P9: blokowy radar/kompas, proceduralne tekstury paneli i test PixelMaterialTest dodane do CI. [Przebieg 49754062776](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49754062776) uruchomiony dla f10bba54249b5d3809d81c2d77579e98209d23c8; w trakcie w chwili aktualizacji. Podpis stabilny wyłączony w workflow P9. Brak potwierdzonego wyniku i wizualnego QA.
+- P9: blokowy radar/kompas, tekstury, 10 ikon 8×8 i adaptacyjne menu; regresje PixelMaterialTest i PixelIconsTest w CI. Buildy uruchomione, wynik końcowy niepotwierdzony. Stabilne podpisywanie wyłączone na P9. Commit implementacji i CI: 521bef8b26f5ba86a607e43c27031af0a23ecc83. Brak wizualnego QA.
 
 ## Silnik gry — 10/10
 
@@ -127,12 +127,12 @@ Aktualizacja: 16.12.2026. Gałąź robocza P9; podstawa audytu kodu i dokumentac
 - [ ] TQ-064 🟡 Kompletny styl pixel art
 - [ ] TQ-065 🟡 Tekstury drewna, kamienia i trawy — wzory 8×8 i renderer paneli zaimplementowane; QA i rozszerzenie na pozostałe ekrany otwarte
 - [ ] TQ-066 🟡 Pikselowe krajobrazy (pierwszy renderer 80×40)
-- [ ] TQ-067 🟡 Zestaw ikon
+- [ ] TQ-067 🟡 Zestaw ikon — 10 własnych sprite’ów menu 8×8; pozostałe ekrany i QA otwarte
 - [ ] TQ-068 🟡 Ekwipunek
 - [ ] TQ-069 🟡 Typografia 8-bitowa (obecnie monospace)
 - [x] TQ-070 Sześć palet
 - [ ] TQ-071 🟡 Pełny Game HUD
-- [ ] TQ-072 ❌ Dedykowana Tablet Edition
+- [ ] TQ-072 🟡 Dedykowana Tablet Edition — adaptacyjne menu dwupanelowe od 720 dp szerokości i 360 dp wysokości; HUD, pozostałe ekrany i test tabletu otwarte
 
 ## ESP32-S3 — 8/9
 
