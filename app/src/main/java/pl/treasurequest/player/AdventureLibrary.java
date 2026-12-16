@@ -4,7 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.SharedPreferences;
-import android.graphics.*;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -74,24 +74,12 @@ final class AdventureLibrary extends Dialog {
    final String id=e.optString("id");final int saved=e.optInt("stage",-1);final String raw=pack.toString();
    QuestTheme palette=QuestTheme.parse(pack.optString("theme"));
    LinearLayout card=new LinearLayout(host);card.setOrientation(LinearLayout.VERTICAL);card.setBackground(ThemeStyle.panel(host,palette));card.setPadding(dp(12),dp(12),dp(12),dp(12));
-   card.addView(new Cover(host,palette),new LinearLayout.LayoutParams(-1,dp(88)));
+   card.addView(new AdventureCanvas(host,palette,true),new LinearLayout.LayoutParams(-1,dp(88)));
    TextView title=text(pack.optString("title","Treasure Quest"),21,palette.text);title.setTypeface(Typeface.DEFAULT_BOLD);add(card,title,8);
    add(card,text(palette.title+" · "+pack.optString("difficulty","—")+" · "+(saved==4?"Ukończona":"Klucze "+Math.min(saved,3)+"/3"),14,palette.gold),5);
    LinearLayout row=new LinearLayout(host);Button launch=button("Otwórz zapis",v->new AlertDialog.Builder(host).setTitle("Otworzyć przygodę?").setMessage("Zastąpi aktywną grę zapisanym postępem. Niezapisane zmiany aktywnej gry zostaną utracone.").setNegativeButton("Anuluj",null).setPositiveButton("Otwórz",(d,w)->{try{open.restore(raw,saved);dismiss();}catch(Exception ex){message("Nie można otworzyć zapisu.");}}).show(),true);
    Button remove=button("Usuń zapis",v->new AlertDialog.Builder(host).setTitle("Usunąć zapis z biblioteki?").setMessage("Aktywna gra nie zostanie usunięta.").setNegativeButton("Anuluj",null).setPositiveButton("Usuń",(d,w)->{try{JSONArray next=new JSONArray();for(int j=0;j<entries.length();j++){JSONObject item=entries.getJSONObject(j);if(!id.equals(item.getString("id")))next.put(item);}persist(next);}catch(Exception ex){message("Błąd usuwania.");}}).show(),false);
    row.addView(launch,new LinearLayout.LayoutParams(0,-2,1));row.addView(remove,new LinearLayout.LayoutParams(0,-2,1));add(card,row,10);add(list,card,12);
-  }
- }
- private static final class Cover extends View{
-  private final QuestTheme t;private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-  Cover(Activity a,QuestTheme t){super(a);this.t=t;setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);}
-  @Override protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
-   p.setStyle(Paint.Style.FILL);p.setShader(new LinearGradient(0,0,w,h,t.background,t.surface,Shader.TileMode.CLAMP));c.drawRoundRect(0,0,w,h,12,12,p);p.setShader(null);
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);p.setColor(t.grid);
-   for(int i=0;i<6;i++){Path line=new Path();float y=h*i/5;line.moveTo(0,y);line.cubicTo(w*.25f,y-h*.55f,w*.55f,y+h*.55f,w,y);c.drawPath(line,p);}
-   float x=w*.76f,y=h*.5f,r=h*.32f;p.setColor(t.gold);c.drawCircle(x,y,r,p);c.drawCircle(x,y,r*.75f,p);
-   p.setStyle(Paint.Style.FILL);Path arrow=new Path();arrow.moveTo(x,y-r*.65f);arrow.lineTo(x-r*.27f,y+r*.45f);arrow.lineTo(x,y+r*.18f);arrow.lineTo(x+r*.27f,y+r*.45f);arrow.close();c.drawPath(arrow,p);
-   p.setTextSize(h*.23f);p.setTypeface(Typeface.DEFAULT_BOLD);p.setColor(t.accent);c.drawText(t.title.toUpperCase(java.util.Locale.ROOT),w*.06f,h*.58f,p);
   }
  }
 }

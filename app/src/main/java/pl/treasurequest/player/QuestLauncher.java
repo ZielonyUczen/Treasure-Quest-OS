@@ -1,9 +1,6 @@
 package pl.treasurequest.player;
 
 import android.app.Activity;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -30,7 +27,7 @@ final class QuestLauncher extends ScrollView {
   space(content,label("Odkrywaj świat. Rozwiązuj zagadki. Znajdź skarb.",15,theme.text),5);
   LinearLayout hero=new LinearLayout(host);hero.setOrientation(LinearLayout.VERTICAL);
   hero.setBackground(shape(theme.surface,20,0));hero.setClipToOutline(true);
-  hero.addView(new Cover(host),new LinearLayout.LayoutParams(-1,dp(150)));
+  hero.addView(new AdventureCanvas(host,theme,false),new LinearLayout.LayoutParams(-1,dp(150)));
   LinearLayout details=new LinearLayout(host);details.setOrientation(LinearLayout.VERTICAL);details.setPadding(dp(16),dp(14),dp(16),dp(16));hero.addView(details);
   TextView badge=label(hasPack?"TWOJA PRZYGODA":"TRYB OFFLINE",11,theme.accent);badge.setLetterSpacing(.12f);details.addView(badge);
   TextView title=label(hasPack?adventure:"Rozpocznij ekspedycję",23,theme.text);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);space(details,title,6);
@@ -71,21 +68,6 @@ final class QuestLauncher extends ScrollView {
    tile.setContentDescription(titles[i]+", "+subtitles[i]);tile.setFocusable(enabled[i]);tile.setClickable(enabled[i]);tile.setEnabled(enabled[i]);tile.setAlpha(enabled[i]?1f:.48f);
    if(enabled[i]){android.util.TypedValue value=new android.util.TypedValue();if(host.getTheme().resolveAttribute(android.R.attr.selectableItemBackground,value,true))tile.setForeground(host.getDrawable(value.resourceId));tile.setOnClickListener(v->select.select(action));}
    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(i==0?0:dp(5),0,i==titles.length-1?0:dp(5),0);row.addView(tile,lp);
-  }
- }
- /** Original, generated-on-device map motif; no remote images or assets. */
- private final class Cover extends View {
-  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-  Cover(Activity a){super(a);setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
-  @Override protected void onDraw(Canvas c){
-   super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
-   p.setShader(new android.graphics.LinearGradient(0,0,w,h,theme.surface,theme.background,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
-   p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));p.setColor(theme.grid);
-   for(int i=0;i<8;i++){Path path=new Path();float y=h*(i-1)/6f;path.moveTo(-w*.1f,y);path.cubicTo(w*.25f,y-h*.4f,w*.6f,y+h*.42f,w*1.1f,y-h*.15f);c.drawPath(path,p);}
-   float x=w*.69f,y=h*.51f,r=h*.31f;p.setColor(theme.gold);p.setStrokeWidth(dp(2));c.drawCircle(x,y,r,p);c.drawCircle(x,y,r*.78f,p);
-   p.setColor(theme.accent);p.setStrokeWidth(dp(2));p.setPathEffect(new android.graphics.DashPathEffect(new float[]{dp(5),dp(5)},0));Path trail=new Path();trail.moveTo(w*.07f,h*.75f);trail.lineTo(w*.23f,h*.38f);trail.lineTo(w*.38f,h*.65f);trail.lineTo(w*.48f,h*.28f);c.drawPath(trail,p);p.setPathEffect(null);
-   p.setStyle(Paint.Style.FILL);p.setColor(theme.gold);Path arrow=new Path();arrow.moveTo(x,y-r*.72f);arrow.lineTo(x-r*.27f,y+r*.36f);arrow.lineTo(x,y+r*.12f);arrow.lineTo(x+r*.27f,y+r*.36f);arrow.close();c.drawPath(arrow,p);
-   p.setColor(theme.text);p.setTextAlign(Paint.Align.CENTER);p.setTextSize(dp(12));p.setTypeface(Typeface.DEFAULT_BOLD);c.drawText("N",x,y-r-dp(5),p);p.setTypeface(Typeface.DEFAULT);p.setTextAlign(Paint.Align.LEFT);
   }
  }
 }
