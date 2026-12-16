@@ -14,12 +14,17 @@ public class AdventureIntegrationTest {
  private static final String[] TYPES={"text","qr_clue","qr_item"},CLUES={"","Mapa","Złoty klucz"};
  private static final double[][] POINTS={{51.50,-.1},{51.501,-.1},{51.502,-.1},{51.503,-.1},{51.504,-.1}};
  private JSONObject build(QuestTheme t,boolean field)throws Exception{
-  return StudioDraft.build(StudioDraft.template(t,field),"Test integracyjny",t,"Łatwy","Przygoda testowa",false,WORDS,TYPES,CLUES,new String[]{"",StudioDraft.marker(""),StudioDraft.marker("")},POINTS);
+  return StudioDraft.build(StudioDraft.template(t,field),"Test integracyjny",t,"Łatwy","Przygoda testowa",false,WORDS,TYPES,CLUES,new String[]{"","TQITEM:0123456789abcdef0123456789abcdef","TQITEM:fedcba9876543210fedcba9876543210"},POINTS);
  }
  private static String qr(String token)throws Exception{
-  BitMatrix bits=new QRCodeWriter().encode(token,BarcodeFormat.QR_CODE,256,256);
-  int[] pixels=new int[256*256];for(int y=0;y<256;y++)for(int x=0;x<256;x++)pixels[y*256+x]=bits.get(x,y)?0xff000000:0xffffffff;
-  return new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(256,256,pixels)))).getText();
+  // Match the 420px production marker renderer; deterministic fixtures keep failures reproducible.
+  final int size=420;
+  BitMatrix bits=new QRCodeWriter().encode(token,BarcodeFormat.QR_CODE,size,size);
+  int[] pixels=new int[size*size];for(int y=0;y<size;y++)for(int x=0;x<size;x++)pixels[y*size+x]=bits.get(x,y)?0xff000000:0xffffffff;
+  BinaryBitmap image=new BinaryBitmap(new HybridBinarizer(new RGBLuminanceSource(size,size,pixels)));
+  java.util.EnumMap<DecodeHintType,Object> hints=new java.util.EnumMap<>(DecodeHintType.class);
+  hints.put(DecodeHintType.TRY_HARDER,Boolean.TRUE);
+  return new QRCodeReader().decode(image,hints).getText();
  }
  private static JSONObject mission(JSONObject p,int stage)throws Exception{return p.getJSONArray("missions").getJSONObject(stage);}
  private static GameHudState.Phase phase(AdventureEngine e,JSONObject p,long now)throws Exception{

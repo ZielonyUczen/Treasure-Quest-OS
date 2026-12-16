@@ -181,3 +181,5 @@ Aktualizacja: 16.12.2026. Gałąź robocza P9; podstawa audytu kodu i dokumentac
 ## Kolejność realizacji
 
 P9 → P11 → P12 → P15 (QA programowe) → kandydat wydania Android. P8/P10/P13/P14 odłożone na później; pełne 1.0 pozostaje otwarte. Szczegóły: [ACTIVE-ROADMAP](ACTIVE-ROADMAP.md).
+
+CI follow-up: [49776895956](https://github.com/ZielonyUczen/Treasure-Quest-OS/actions/runs/49776895956) failed at AdventureIntegrationTest.fullFieldJourneyAllSixWorlds (ZXing NotFoundException), before emulator startup. Integration test now uses fixed valid QR fixtures and a 420px bitmap matching production plus TRY_HARDER detection; real QR encode/decode and all engine assertions remain. This is a proposed reproducibility repair, not a confirmed camera fix. All three workflows requested for the new SHA; result pending.

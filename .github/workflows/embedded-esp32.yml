@@ -52,3 +52,5 @@ jobs:
           name: Treasure-Quest-P7.3-ESP32S3-${{ matrix.profile }}
           path: dist-esp32/
           if-no-files-found: error
+
+# Revalidate compilation on the shared P9 QR regression baseline; no physical acceptance.

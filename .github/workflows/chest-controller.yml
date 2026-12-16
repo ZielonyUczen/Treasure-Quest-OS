@@ -38,3 +38,5 @@ jobs:
           name: Treasure-Quest-P6.1-C3-SIMULATION-ONLY
           path: dist-chest/
           if-no-files-found: error
+
+# Revalidate compilation on the shared P9 QR regression baseline; no physical acceptance.
