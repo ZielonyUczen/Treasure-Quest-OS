@@ -1,6 +1,6 @@
 # Treasure Quest OS — Android QA candidate (P9 / P11 / P12 / P15)
 
-**Stan:** aplikacja debug działa i jest uruchamiona na urządzeniu testowym. P9, P11, P12 i P15 są zintegrowane na gałęzi `p11p12/integration` (HEAD `6874744b8bcea48726612463f578b65757a2859b`). P16 (kandydat wydania Android) czeka na decyzję o buildzie release/signing. P8, P10, P13 i P14 pozostają odłożone. Aktualizacja: 16.12.2026.
+**Stan:** aplikacja debug działa i jest uruchamiona na urządzeniu testowym. P9, P11, P12 i P15 są zintegrowane na gałęzi `p11p12/integration` (kod `6874744b8bcea48726612463f578b65757a2859b`, ten plik README `3e496d5`). P16 (kandydat wydania Android) czeka na decyzję o buildzie release/signing. P8, P10, P13 i P14 pozostają odłożone. Aktualizacja: 16.12.2026.
 
 ## Co jest w tej wersji
 
