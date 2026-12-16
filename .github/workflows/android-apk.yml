@@ -43,7 +43,7 @@ jobs:
           java -cp build-test pl.treasurequest.player.AdventureEngineTest
           node tests/gps-gate.test.cjs
       - name: Build debug APK and lint
-        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
       - name: Signing policy regression
         run: PYTHONPATH=tools python3 -m unittest discover -s tests -p test_signing_policy.py -v
       - name: Publish only with pinned stable certificate
