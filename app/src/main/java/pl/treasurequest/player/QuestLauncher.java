@@ -27,7 +27,7 @@ final class QuestLauncher extends ScrollView {
   space(content,label("Odkrywaj świat. Rozwiązuj zagadki. Znajdź skarb.",15,theme.text),5);
   LinearLayout hero=new LinearLayout(host);hero.setOrientation(LinearLayout.VERTICAL);
   hero.setBackground(shape(theme.surface,20,0));hero.setClipToOutline(true);
-  hero.addView(new AdventureCanvas(host,theme,false),new LinearLayout.LayoutParams(-1,dp(150)));
+  hero.addView(new AdventureCanvas(host,theme,false,adventure==null?42L:adventure.hashCode()),new LinearLayout.LayoutParams(-1,dp(150)));
   LinearLayout details=new LinearLayout(host);details.setOrientation(LinearLayout.VERTICAL);details.setPadding(dp(16),dp(14),dp(16),dp(16));hero.addView(details);
   TextView badge=label(hasPack?"TWOJA PRZYGODA":"TRYB OFFLINE",11,theme.accent);badge.setLetterSpacing(.12f);details.addView(badge);
   TextView title=label(hasPack?adventure:"Rozpocznij ekspedycję",23,theme.text);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);space(details,title,6);

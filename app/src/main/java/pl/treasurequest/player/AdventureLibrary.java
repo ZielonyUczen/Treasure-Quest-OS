@@ -74,7 +74,7 @@ final class AdventureLibrary extends Dialog {
    final String id=e.optString("id");final int saved=e.optInt("stage",-1);final String raw=pack.toString();
    QuestTheme palette=QuestTheme.parse(pack.optString("theme"));
    LinearLayout card=new LinearLayout(host);card.setOrientation(LinearLayout.VERTICAL);card.setBackground(ThemeStyle.panel(host,palette));card.setPadding(dp(12),dp(12),dp(12),dp(12));
-   card.addView(new AdventureCanvas(host,palette,true),new LinearLayout.LayoutParams(-1,dp(88)));
+   card.addView(new AdventureCanvas(host,palette,true,pack.optString("title","Treasure Quest").hashCode()),new LinearLayout.LayoutParams(-1,dp(88)));
    TextView title=text(pack.optString("title","Treasure Quest"),21,palette.text);title.setTypeface(Typeface.DEFAULT_BOLD);add(card,title,8);
    add(card,text(palette.title+" · "+pack.optString("difficulty","—")+" · "+(saved==4?"Ukończona":"Klucze "+Math.min(saved,3)+"/3"),14,palette.gold),5);
    LinearLayout row=new LinearLayout(host);Button launch=button("Otwórz zapis",v->new AlertDialog.Builder(host).setTitle("Otworzyć przygodę?").setMessage("Zastąpi aktywną grę zapisanym postępem. Niezapisane zmiany aktywnej gry zostaną utracone.").setNegativeButton("Anuluj",null).setPositiveButton("Otwórz",(d,w)->{try{open.restore(raw,saved);dismiss();}catch(Exception ex){message("Nie można otworzyć zapisu.");}}).show(),true);
