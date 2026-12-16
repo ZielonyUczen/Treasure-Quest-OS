@@ -1,0 +1,18 @@
+id;scenariusz;urzadzenie;android;commit;oczekiwany_wynik;wynik_rzeczywisty;status;dowod_lub_uwagi
+P8-01;Weryfikacja APK i zaufanego certyfikatu;;;;Zgodne sumy i pin;;NOT_RUN;
+P8-02;Instalacja i demo na telefonie;;;;Demo ukończone;;NOT_RUN;
+P8-03;Instalacja i demo na tablecie;;;;Demo ukończone;;NOT_RUN;
+P8-04;GPS na otwartym terenie i pod drzewami;;;;Kryteria field-checklist.csv spełnione;;NOT_RUN;
+P8-05;Poza strefą 10 prób;;;;0/10 fałszywych odblokowań;;NOT_RUN;
+P8-06;Stabilne wejście 10 prób;;;;Co najmniej 9/10 w 20 s po dobrym GPS;;NOT_RUN;
+P8-07;Uprawnienia i utrata GPS;;;;Brak odblokowania bez poprawnego GPS;;NOT_RUN;
+P8-08;Fizyczny QR poprawny/błędny/replay/anulowanie;;;;Tylko prawidłowy QR zgodnie z etapem;;NOT_RUN;
+P8-09;Pełna przygoda offline;;;;Trzy klucze i wirtualna skrzynia;;NOT_RUN;
+P8-10;Tło i restart procesu/telefonu;;;;Postęp zachowany i GPS ponownie potwierdzony;;NOT_RUN;
+P8-11;UI tablet/telefon i dostępność;;;;Brak blokujących problemów;;NOT_RUN;
+P8-12;Motywy i polski TTS;;;;Sześć motywów; czytelne komunikaty;;NOT_RUN;
+P8-13;Mapy i zgoda/offline;;;;Zgodne z dokumentacją;;NOT_RUN;
+P8-14;Kopia i odtworzenie;;;;Dane zachowane;;NOT_RUN;
+P8-15;Aktualizacja podpisanej APK;;;;Pin zgodny i dane zachowane;;NOT_RUN;
+P8-16;LAN/Waveshare;;;;Zgodnie z P7.A.8, bez aktuacji;;NOT_RUN;
+P8-17;Eksport CSV i raport QA;;;;Dowody bez danych osobowych;;NOT_RUN;
