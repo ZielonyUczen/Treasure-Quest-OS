@@ -2,29 +2,37 @@ name: Treasure Quest Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'p7/**', 'p9/**']
+    paths-ignore:
+      - '**/*.md'
 permissions:
   contents: read
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/p9/') }}
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
+          # Preserve the toolchain from the successful pre-migration run.
+          cmdline-tools-version: '12266719'
+          log-accepted-android-sdk-licenses: 'false'
           packages: 'platform-tools platforms;android-35 build-tools;34.0.0'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.9'
       - name: GPS regression
         run: |
           mkdir -p build-test
-          javac -d build-test app/src/main/java/pl/treasurequest/player/GpsGate.java tests/GpsGateTest.java app/src/main/java/pl/treasurequest/player/RouteRules.java tests/RouteRulesTest.java app/src/main/java/pl/treasurequest/player/FieldRules.java tests/FieldRulesTest.java app/src/main/java/pl/treasurequest/player/GpsCalibration.java tests/GpsCalibrationTest.java app/src/main/java/pl/treasurequest/player/TeamWire.java tests/TeamWireTest.java app/src/main/java/pl/treasurequest/player/QuestEvents.java tests/QuestEventsTest.java app/src/main/java/pl/treasurequest/player/QuestTheme.java tests/QuestThemeTest.java app/src/main/java/pl/treasurequest/player/LauncherState.java tests/LauncherStateTest.java app/src/main/java/pl/treasurequest/player/CompanionWire.java tests/CompanionWireTest.java
+          javac -d build-test app/src/main/java/pl/treasurequest/player/GpsGate.java tests/GpsGateTest.java app/src/main/java/pl/treasurequest/player/RouteRules.java tests/RouteRulesTest.java app/src/main/java/pl/treasurequest/player/FieldRules.java tests/FieldRulesTest.java app/src/main/java/pl/treasurequest/player/GpsCalibration.java tests/GpsCalibrationTest.java app/src/main/java/pl/treasurequest/player/TeamWire.java tests/TeamWireTest.java app/src/main/java/pl/treasurequest/player/QuestEvents.java tests/QuestEventsTest.java app/src/main/java/pl/treasurequest/player/QuestTheme.java tests/QuestThemeTest.java app/src/main/java/pl/treasurequest/player/PixelMaterial.java tests/PixelMaterialTest.java app/src/main/java/pl/treasurequest/player/PixelIcons.java tests/PixelIconsTest.java app/src/main/java/pl/treasurequest/player/LauncherState.java tests/LauncherStateTest.java app/src/main/java/pl/treasurequest/player/CompanionWire.java tests/CompanionWireTest.java app/src/main/java/pl/treasurequest/player/LibraryRules.java tests/LibraryRulesTest.java app/src/main/java/pl/treasurequest/player/AdventureGraphics.java tests/AdventureGraphicsTest.java app/src/main/java/pl/treasurequest/player/AdventureScene.java tests/AdventureSceneTest.java tests/SceneStress.java app/src/main/java/pl/treasurequest/player/DemoRules.java tests/DemoRulesTest.java app/src/main/java/pl/treasurequest/player/CameraMissionRules.java tests/CameraMissionRulesTest.java app/src/main/java/pl/treasurequest/player/AdventureEngine.java tests/AdventureEngineTest.java app/src/main/java/pl/treasurequest/player/GameHudState.java tests/GameHudStateTest.java
           java -cp build-test pl.treasurequest.player.GpsGateTest
           java -cp build-test pl.treasurequest.player.RouteRulesTest
           java -cp build-test pl.treasurequest.player.FieldRulesTest
@@ -32,20 +40,66 @@ jobs:
           java -cp build-test pl.treasurequest.player.TeamWireTest
           java -cp build-test pl.treasurequest.player.QuestEventsTest
           java -cp build-test pl.treasurequest.player.QuestThemeTest
+          java -cp build-test pl.treasurequest.player.PixelMaterialTest
+          java -cp build-test pl.treasurequest.player.PixelIconsTest
           java -cp build-test pl.treasurequest.player.LauncherStateTest
           java -cp build-test pl.treasurequest.player.CompanionWireTest
+          java -cp build-test pl.treasurequest.player.LibraryRulesTest
+          java -cp build-test pl.treasurequest.player.AdventureGraphicsTest
+          java -cp build-test pl.treasurequest.player.AdventureSceneTest
+          java -cp build-test pl.treasurequest.player.SceneStress
+          java -cp build-test pl.treasurequest.player.DemoRulesTest
+          java -cp build-test pl.treasurequest.player.CameraMissionRulesTest
+          java -cp build-test pl.treasurequest.player.AdventureEngineTest
+          java -cp build-test pl.treasurequest.player.GameHudStateTest
           node tests/gps-gate.test.cjs
       - name: Build debug APK and lint
-        run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - name: Verify and stage signed APK
+        run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+      - name: Run Android emulator integration tests (API 34)
+        timeout-minutes: 28
         run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/Treasure-Quest-P6-Android-debug.apk
-          "${ANDROID_HOME}/build-tools/34.0.0/apksigner" verify --verbose --print-certs dist/Treasure-Quest-P6-Android-debug.apk
-          cd dist
-          sha256sum Treasure-Quest-P6-Android-debug.apk > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+          bash -n tools/qa-android-emulator.sh
+          bash tools/qa-android-emulator.sh
+      - name: Collect QA reports
+        if: always()
+        uses: actions/upload-artifact@v6
         with:
-          name: Treasure-Quest-P6-Android-debug
-          path: dist/
+          name: Treasure-Quest-QA-reports
+          path: |
+            app/build/reports/tests/
+            app/build/test-results/
+            app/build/reports/lint-results-debug.*
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+            qa-evidence/
+          if-no-files-found: warn
+      - name: Signing policy regression
+        run: PYTHONPATH=tools python3 -m unittest discover -s tests -p test_signing_policy.py -v
+      - name: Prepare QA-only debug APK
+        if: startsWith(github.ref, 'refs/heads/p9/')
+        run: |
+          mkdir -p dist-debug
+          cp app/build/outputs/apk/debug/app-debug.apk dist-debug/Treasure-Quest-OS-P9-debug.apk
+          (cd dist-debug && sha256sum Treasure-Quest-OS-P9-debug.apk > SHA256SUMS)
+          printf '%s\n' "QA only; debug certificate; not a stable upgrade. Back up existing data; do not uninstall the stable app to resolve signature conflicts." "Commit: $GITHUB_SHA" > dist-debug/README.txt
+      - name: Upload QA-only debug APK
+        if: startsWith(github.ref, 'refs/heads/p9/')
+        uses: actions/upload-artifact@v6
+        with:
+          name: Treasure-Quest-OS-P9-debug-QA
+          path: dist-debug/
+          if-no-files-found: error
+      - name: Publish only with pinned stable certificate
+        id: stable
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/p7/')
+        env:
+          TQ_ANDROID_KEYSTORE_B64: ${{ secrets.TQ_ANDROID_KEYSTORE_B64 }}
+          TQ_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TQ_ANDROID_KEYSTORE_PASSWORD }}
+          TQ_ANDROID_CERT_SHA256: ${{ vars.TQ_ANDROID_CERT_SHA256 }}
+        run: python3 tools/signing_policy.py
+      - uses: actions/upload-artifact@v6
+        if: steps.stable.outputs.published == 'true'
+        with:
+          name: Treasure-Quest-OS-stable-signed-alpha
+          path: dist-stable/
           if-no-files-found: error

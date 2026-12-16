@@ -59,14 +59,14 @@ final class FieldAdventure extends Dialog {
   super.onCreate(saved);requestWindowFeature(Window.FEATURE_NO_TITLE);
   ScrollView scroll=new ScrollView(host);LinearLayout root=new LinearLayout(host);root.setOrientation(LinearLayout.VERTICAL);
   int pad=Math.round(18*host.getResources().getDisplayMetrics().density);root.setPadding(pad,pad,pad,pad);root.setBackgroundColor(theme.background);scroll.addView(root);
-  text(root,"P4.5 · Kalibracja punktów",24);
+  text(root,"Adventure Studio · Pomiar trasy",24);
   text(root,"W dzień, z dorosłym: przejdź bezpieczną trasę po publicznych ścieżkach. Przy każdym punkcie zatrzymaj się na 10–20 sekund, aż pojawi się stabilna średnia GPS, a następnie zapisz punkt. Punkty i szkic pozostają na urządzeniu.",15);
   instructions=text(root,"",18);quality=text(root,"",15);pointsView=text(root,"",15);
   capture=button(root,"Zapisz aktualną pozycję",this::capture);
   undo=button(root,"Cofnij ostatni punkt",()->{if(count>0){count--;persist();approved.setChecked(false);render();}});
   approved=new CheckBox(host);approved.setText("Sprawdziłem dostępność i bezpieczeństwo trasy oraz zgodę na umieszczenie skrzyni. Przygoda jest dla rodziny pod opieką dorosłego.");approved.setTextColor(theme.text);root.addView(approved);
   approved.setOnCheckedChangeListener((b,c)->render());
-  finish=button(root,"Utwórz przygodę testową",this::finish);
+  finish=button(root,"Zakończ pomiar",this::finish);
   button(root,"Zamknij — zachowaj szkic",this::dismiss);
   setContentView(scroll);render();
  }
@@ -95,7 +95,7 @@ final class FieldAdventure extends Dialog {
  private void finish(){
   double length=FieldRules.length(points,count);if(count!=FieldRules.COUNT||length<300||length>500||!approved.isChecked())return;
   new AlertDialog.Builder(host).setTitle("Rozpocząć nową przygodę?")
-   .setMessage("Zastąpi bieżący pakiet, postęp i dziennik GPS. Jeśli potrzebujesz poprzednich danych, najpierw je wyeksportuj. Po zapisie wróć do punktu startowego.")
+   .setMessage("Zapisane punkty posłużą do utworzenia przygody. Sprawdź, czy trasa jest bezpieczna. W trybie zaawansowanym zastąpi to bieżącą grę; w Studio powstanie szkic.")
    .setNegativeButton("Anuluj",null).setPositiveButton("Utwórz",(d,w)->{
     try{onReady.accept(makePack());prefs.edit().remove("points").apply();dismiss();}
     catch(Exception e){new AlertDialog.Builder(host).setMessage("Błąd pakietu: "+e.getMessage()).setPositiveButton("OK",null).show();}
