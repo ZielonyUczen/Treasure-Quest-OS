@@ -22,8 +22,8 @@ final class QuestLauncher extends ScrollView {
   setFillViewport(true);setBackgroundColor(theme.background);setClipToPadding(false);
   content=new LinearLayout(host);content.setOrientation(LinearLayout.VERTICAL);
   content.setPadding(dp(18),dp(24),dp(18),dp(24));addView(content,new ScrollView.LayoutParams(-1,-2));
-  TextView brand=label("TREASURE QUEST OS · P7.A.7",12,theme.accent);brand.setLetterSpacing(.14f);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);content.addView(brand);
-  TextView heading=label("Twoje przygody",32,theme.text);heading.setTypeface(Typeface.DEFAULT,Typeface.BOLD);space(content,heading,8);
+  TextView brand=label("TREASURE QUEST OS · PIXEL ADVENTURE",12,theme.accent);brand.setLetterSpacing(.14f);brand.setTypeface(Typeface.DEFAULT,Typeface.BOLD);content.addView(brand);
+  TextView heading=label("Twoje przygody",32,theme.text);heading.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);space(content,heading,8);
   space(content,label("Odkrywaj świat. Rozwiązuj zagadki. Znajdź skarb.",15,theme.text),5);
   LinearLayout hero=new LinearLayout(host);hero.setOrientation(LinearLayout.VERTICAL);
   hero.setBackground(shape(theme.surface,20,0));hero.setClipToOutline(true);
@@ -55,9 +55,9 @@ final class QuestLauncher extends ScrollView {
  }
  private int dp(int n){return Math.round(n*host.getResources().getDisplayMetrics().density);}
  private TextView label(String text,int size,int color){TextView v=new TextView(host);v.setText(text);v.setTextSize(size);v.setTextColor(color);return v;}
- private GradientDrawable shape(int color,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
+ private GradientDrawable shape(int color,int radius,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(0);d.setStroke(dp(2),stroke==0?theme.grid:stroke);return d;}
  private void space(LinearLayout parent,View view,int top){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(top);parent.addView(view,lp);}
- private void section(String title){TextView v=label(title,21,theme.text);v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);space(content,v,24);}
+ private void section(String title){TextView v=label(title,21,theme.text);v.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);space(content,v,24);}
  private Button button(String text,Action a,Select select){Button b=new Button(host);b.setAllCaps(false);b.setText(text);b.setTextSize(15);b.setMinHeight(dp(52));ThemeStyle.button(b,theme);b.setOnClickListener(v->select.select(a));return b;}
  private void row(Select select,String[] icons,String[] titles,String[] subtitles,Action[] actions,boolean[] enabled){
   LinearLayout row=new LinearLayout(host);row.setOrientation(LinearLayout.HORIZONTAL);space(content,row,9);
