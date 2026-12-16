@@ -26,7 +26,7 @@ final class AdventureScene {
   switch(t){
    case EXPLORER:
     ridge(far,105,52);ridge(mid,134,38);
-    for(int i=0;i<9;i++)tree(18+i*35,142,27+random.nextInt(29),mix(t.background,t.grid,35+i%3*12));
+    for(int i=0;i<9;i++)tree(24+i*34,142,27+random.nextInt(29),mix(t.background,t.grid,35+i%3*12));
     poly(t.background,0,143,108,131,167,143,320,136,320,160,0,160);poly(t.gold,132,160,158,141,177,138,153,160);break;
    case PIRATE:
     rect(mix(t.background,t.player,28),0,82,320,78);for(int i=0;i<9;i++){int y=88+i*7,x=random.nextInt(240);rect(mix(t.background,t.player,48),x,y,36+random.nextInt(30),1);}

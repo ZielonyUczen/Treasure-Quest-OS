@@ -1,0 +1,2 @@
+package pl.treasurequest.player;
+public class SceneStress {public static void main(String[] a){for(QuestTheme t:QuestTheme.values())for(long seed=-500;seed<500;seed++)for(AdventureScene.Shape s:AdventureScene.generate(t,seed))for(int i=0;i<s.count();i++){float v=s.at(i);if(!Float.isFinite(v)||v<0||v>(i%2==0?320:160))throw new AssertionError(t+" seed="+seed+" coord="+v);}System.out.println("6000 scenes checked");}}
