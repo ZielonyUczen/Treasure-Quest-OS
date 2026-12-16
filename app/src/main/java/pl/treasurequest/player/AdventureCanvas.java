@@ -15,7 +15,9 @@ final class AdventureCanvas extends View {
  private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
  private final Path[] paths;
  private final int[] colors;
- private LinearGradient background;
+ private final Bitmap pixelWorld;
+ private final Paint pixelPaint=new Paint();
+ private final RectF pixelDestination=new RectF(0,0,320,160);
  private AdventureGraphics.Frame frame;
  AdventureCanvas(Context context,QuestTheme theme,boolean caption){
   this(context,theme,caption,42L);
@@ -30,17 +32,22 @@ final class AdventureCanvas extends View {
    for(int j=2;j<shape.count();j+=2)path.lineTo(shape.at(j),shape.at(j+1));path.close();
    paths[i]=path;colors[i]=shape.color;
   }
+  // Render once at low resolution and enlarge with nearest-neighbour sampling.
+  pixelWorld=Bitmap.createBitmap(80,40,Bitmap.Config.ARGB_8888);
+  Canvas raster=new Canvas(pixelWorld);raster.drawColor(color(BACKGROUND));raster.scale(.25f,.25f);
+  Paint blocks=new Paint();blocks.setAntiAlias(false);
+  for(int i=0;i<paths.length;i++){blocks.setColor(colors[i]);raster.drawPath(paths[i],blocks);}
+  pixelPaint.setFilterBitmap(false);pixelPaint.setAntiAlias(false);
  }
  private int color(AdventureGraphics.Role role){return AdventureGraphics.color(theme,role);}
  @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
   super.onSizeChanged(w,h,oldw,oldh);frame=AdventureGraphics.fit(w,h,320,160);
-  background=w>0&&h>0?new LinearGradient(0,0,w,h,color(SURFACE),color(BACKGROUND),Shader.TileMode.CLAMP):null;
  }
  @Override protected void onDraw(Canvas c){
-  super.onDraw(c);if(frame==null||!frame.valid()||background==null)return;
-  paint.setStyle(Paint.Style.FILL);paint.setShader(background);c.drawRect(0,0,getWidth(),getHeight(),paint);paint.setShader(null);
+  super.onDraw(c);if(frame==null||!frame.valid())return;
+  paint.setStyle(Paint.Style.FILL);paint.setColor(color(BACKGROUND));c.drawRect(0,0,getWidth(),getHeight(),paint);
   c.save();c.translate(frame.x,frame.y);c.scale(frame.width/320f,frame.height/160f);c.clipRect(0,0,320,160);
-  for(int i=0;i<paths.length;i++){paint.setColor(colors[i]);c.drawPath(paths[i],paint);}
+  c.drawBitmap(pixelWorld,null,pixelDestination,pixelPaint);
   if(caption){paint.setColor(color(BACKGROUND));c.drawRect(0,136,320,160,paint);
    paint.setColor(color(TEXT));paint.setTypeface(Typeface.DEFAULT_BOLD);paint.setTextAlign(Paint.Align.LEFT);paint.setTextSize(15);c.drawText(title,12,153,paint);}
   c.restore();
