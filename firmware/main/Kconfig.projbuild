@@ -1,0 +1,12 @@
+menu "Treasure Quest board"
+    choice TQ_BOARD
+        prompt "Waveshare PCB revision (must match actual hardware)"
+        default TQ_BOARD_UNKNOWN
+        config TQ_BOARD_UNKNOWN
+            bool "Unknown / diagnostic only"
+        config TQ_BOARD_V1
+            bool "3.49 V1 (GPIO21 reset, GPIO8 PWM)"
+        config TQ_BOARD_V2
+            bool "3.49 V2 Rev1.1 (TCA9554 reset, GPIO42 PWM)"
+    endchoice
+endmenu

@@ -11,20 +11,30 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [v1, v2]
     steps:
       - uses: actions/checkout@v4
       - name: Native core regression
         run: |
           cc -std=c11 -Wall -Wextra -Werror -Ifirmware/components/tq_core/include firmware/components/tq_core/tq_core.c firmware/tests/test_core.c -o /tmp/tq-core-test
           /tmp/tq-core-test
+          cc -std=c11 -Wall -Wextra -Werror -Ifirmware/components/tq_display/include firmware/tests/test_geometry.c -o /tmp/tq-geometry-test
+          /tmp/tq-geometry-test
+      - name: Select explicit board profile
+        run: |
+          sed -i '/^CONFIG_TQ_BOARD_UNKNOWN=/d' firmware/sdkconfig.defaults
+          cat firmware/sdkconfig.${{ matrix.profile }} >> firmware/sdkconfig.defaults
       - name: ESP-IDF build
         uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: v5.4.3
           target: esp32s3
           path: firmware
-      - name: Stage diagnostic firmware
+      - name: Stage board-specific firmware
         run: |
           mkdir -p dist-esp32/bootloader dist-esp32/partition_table
           cp firmware/build/bootloader/bootloader.bin dist-esp32/bootloader/
@@ -35,6 +45,6 @@ jobs:
           sha256sum bootloader/bootloader.bin partition_table/partition-table.bin treasure_quest_embedded.bin flash_args flasher_args.json > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Treasure-Quest-P5.1-ESP32S3-diagnostics
+          name: Treasure-Quest-P5.2-ESP32S3-${{ matrix.profile }}
           path: dist-esp32/
           if-no-files-found: error

@@ -10,6 +10,8 @@
 #include "nvs_flash.h"
 #include "nvs.h"
 #include "tq_core.h"
+#include "tq_display.h"
+#include "sdkconfig.h"
 
 static const char *TAG="TQ_BOOT";
 static tq_state_t state;
@@ -35,11 +37,21 @@ void app_main(void) {
     uint32_t flash=0;
     esp_err_t flash_status=esp_flash_get_size(NULL,&flash);
     size_t psram=esp_psram_is_initialized()?esp_psram_get_size():0;
-    ESP_LOGI(TAG,"Treasure Quest Embedded OS P5.1 | protocol=%u",TQ_PROTOCOL_VERSION);
+    ESP_LOGI(TAG,"Treasure Quest Embedded OS P5.2 | protocol=%u",TQ_PROTOCOL_VERSION);
     ESP_LOGI(TAG,"CPU cores=%u revision=%u reset_reason=%d",(unsigned)chip.cores,(unsigned)chip.revision,(int)esp_reset_reason());
     ESP_LOGI(TAG,"Flash=%" PRIu32 " bytes (%s), PSRAM=%zu bytes",flash,esp_err_to_name(flash_status),psram);
     ESP_LOGI(TAG,"Display target=%ux%u, theme=%s",TQ_LCD_LANDSCAPE_WIDTH,TQ_LCD_LANDSCAPE_HEIGHT,tq_theme_name(state.theme));
-    ESP_LOGW(TAG,"Board revision UNKNOWN: display/touch/audio/power GPIO not initialized. P5.2 required.");
+    tq_board_t board=TQ_BOARD_UNKNOWN;
+#if CONFIG_TQ_BOARD_V1
+    board=TQ_BOARD_V1;
+#elif CONFIG_TQ_BOARD_V2
+    board=TQ_BOARD_V2;
+#endif
+    if(board==TQ_BOARD_UNKNOWN)ESP_LOGW(TAG,"Board UNKNOWN: no display GPIO initialized.");
+    else if(flash_status==ESP_OK && flash>=16u*1024u*1024u && psram>=8u*1024u*1024u){
+        esp_err_t status=tq_display_run(board);
+        ESP_LOGE(TAG,"Display stopped: %s; reboot or review revision",esp_err_to_name(status));
+    }
     if(flash_status!=ESP_OK || flash<16u*1024u*1024u || psram<8u*1024u*1024u)
         ESP_LOGW(TAG,"Memory capacity differs from board profile; inspect hardware and sdkconfig.");
     for(;;) {
