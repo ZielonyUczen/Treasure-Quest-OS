@@ -88,4 +88,26 @@ public class AdventureUiTest {
    assertEquals(2,prefs.getInt("index",-1));capture("restored-launcher");
   }
  }
+ @Test public void mapActionWidth(){
+  assertTrue(MapScreen.splitActions(320,1f));
+  assertTrue(MapScreen.splitActions(400,1.8f));
+  assertFalse(MapScreen.splitActions(400,1f));
+ }
+
+ @Test public void inventoryLayout()throws Exception{
+  JSONObject pack=StudioDraft.template(QuestTheme.PIRATE,true);
+  try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+   awaitFocus(scenario,"inventory");
+   scenario.onActivity(a->new InventoryScreen(a,QuestTheme.PIRATE,pack,2).show());
+   onView(withText("Wróć do wyprawy")).inRoot(isDialog()).perform(scrollTo()).check(matches(isDisplayed()));
+   onView(withText("Wróć do wyprawy")).inRoot(isDialog()).check((v,e)->{
+    if(e!=null)throw e;
+    android.widget.TextView label=(android.widget.TextView)v;
+    assertTrue(label.getLayout().getHeight()<=label.getHeight()-label.getCompoundPaddingTop()-label.getCompoundPaddingBottom());
+   });
+   capture("inventory");
+   androidx.test.espresso.Espresso.pressBack();
+
+  }
+ }
 }

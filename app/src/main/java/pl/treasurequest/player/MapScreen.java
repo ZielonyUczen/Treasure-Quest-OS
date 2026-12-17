@@ -71,9 +71,15 @@ final class MapScreen extends Dialog {
  private TextView panel(String text,int size){
   TextView t=new TextView(host);t.setText(text);t.setTextColor(theme.text);t.setTextSize(size);t.setPadding(dp(10),dp(5),dp(10),dp(5));return t;
  }
+ // 32dp for panel margins and padding, 80dp per action at default scale.
+ static boolean splitActions(int widthDp,float fontScale){
+  return widthDp-32 < 4*80*Math.max(1f,fontScale);
+ }
+
  private Button button(LinearLayout row,String title,View.OnClickListener action){
   Button b=new Button(host);b.setText(title);b.setAllCaps(false);b.setTextSize(12);b.setOnClickListener(action);ThemeStyle.button(b,theme);
-  row.addView(b,new LinearLayout.LayoutParams(0,dp(48),1));return b;
+  b.setMinHeight(dp(48));b.setPadding(dp(4),dp(6),dp(4),dp(6));
+  row.addView(b,new LinearLayout.LayoutParams(0,-2,1));return b;
  }
  private void setupTiles() throws OfflineException {
   double pad=0.1;
@@ -113,8 +119,14 @@ final class MapScreen extends Dialog {
   FrameLayout.LayoutParams topParams=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);topParams.setMargins(dp(10),dp(10),dp(10),0);frame.addView(top,topParams);
   LinearLayout bottom=new LinearLayout(host);bottom.setOrientation(LinearLayout.VERTICAL);bottom.setBackground(ThemeStyle.panel(host,theme));bottom.setPadding(dp(6),dp(6),dp(6),dp(6));
   LinearLayout row=new LinearLayout(host);
-  button(row,"Kompas",v->dismiss());button(row,"Plecak",v->inventory.run());button(row,"Wycentruj",v->recenter());
-  routeButton=button(row,"Wyznacz",v->askRoute());ThemeStyle.primary(routeButton,theme);routeButton.setEnabled(false);bottom.addView(row);
+  button(row,"Kompas",v->dismiss());button(row,"Plecak",v->inventory.run());
+  // Keep action names readable on narrow displays and with enlarged text.
+  android.content.res.Configuration config=host.getResources().getConfiguration();
+  boolean compact=splitActions(config.screenWidthDp,config.fontScale);
+  LinearLayout navigation=compact?new LinearLayout(host):row;
+  button(navigation,"Wycentruj",v->recenter());
+  routeButton=button(navigation,"Wyznacz",v->askRoute());ThemeStyle.primary(routeButton,theme);routeButton.setEnabled(false);bottom.addView(row);
+  if(compact)bottom.addView(navigation);
   LinearLayout row2=new LinearLayout(host);
   button(row2,"Licencje",v->showLicenses());
   if(offline==null) button(row2,"Pobierz pakiet",v->showDownloadDialog());

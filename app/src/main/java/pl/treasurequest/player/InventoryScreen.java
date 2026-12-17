@@ -47,7 +47,7 @@ final class InventoryScreen extends Dialog {
   InventoryState.Entry[] entries=InventoryState.entries(pack,stage);
 
   TextView title=text("Plecak odkrywcy",30,theme.gold);
-  title.setTypeface(android.graphics.Typeface.MONOSPACE,android.graphics.Typeface.BOLD);
+  title.setTypeface(ThemeStyle.headingBold(host));
   root.addView(title);
   root.addView(text(valid?GameHudState.keysLabel(stage):"Postęp niedostępny",16,theme.accent));
 
@@ -90,10 +90,11 @@ final class InventoryScreen extends Dialog {
   Button close=new Button(host);
   close.setText("Wróć do wyprawy");
   close.setAllCaps(false);
-  close.setMinHeight(dp(48));
+  close.setMinHeight(dp(52));
+  close.setSingleLine(false);
   ThemeStyle.primary(close,theme);
   close.setOnClickListener(v->dismiss());
-  root.addView(close,new LinearLayout.LayoutParams(-1,dp(52)));
+  root.addView(close,new LinearLayout.LayoutParams(-1,-2));
   setContentView(scroll);
  }
 
