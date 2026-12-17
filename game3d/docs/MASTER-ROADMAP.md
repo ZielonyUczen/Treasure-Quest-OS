@@ -6,7 +6,7 @@ Etapy z MASTER PROMPT. Status na 17.12.2026.
 |---|---|---|
 | G3D-00 | Audyt repo/środowiska, przygotowanie agentów | DONE (Godot 4.8, audit, docs) |
 | G3D-01 | Stabilizacja prototypu 3D | PARTIAL (headless PASS, UI smoke PASS; visual/Android OPEN) |
-| G3D-02 | Character controller, kamera, animacje, mobile controls | PLANNED (częściowy gracz/kamera w prototypie) |
+| G3D-02 | Character controller, kamera, animacje, mobile controls | PARTIAL (kamera z raycastem + obrót/bobanie awatara; pełny controller/mobile dopiero) |
 | G3D-03 | Silnik misji i bezpieczny model danych | PLANNED |
 | G3D-04 | AAA Design System i podstawowe ekrany | PARTIAL (tokens + main menu; reszta planned) |
 | G3D-05 | Kompletna grawalna przygoda Enchanted Forest | PLANNED |

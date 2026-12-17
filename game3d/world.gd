@@ -217,14 +217,30 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.velocity.y = 0
 	player.move_and_slide()
-	if move.length_squared() > 0.01:
+	var moving := move.length_squared() > 0.01
+	if moving:
 		avatar.rotation.y = atan2(-move.x, -move.z)
+		var bob := sin(Time.get_ticks_msec() / 100.0) * 0.06
+		avatar.position.y = lerp(avatar.position.y, bob, minf(1.0, delta * 10.0))
+	else:
+		avatar.position.y = lerp(avatar.position.y, 0.0, minf(1.0, delta * 10.0))
 	_update_camera(delta)
 	_refresh_status()
 
 func _update_camera(delta: float) -> void:
-	var target := player.position + Vector3(0, 8, 10)
-	camera.position = camera.position.lerp(target, minf(1.0, delta * 7.0))
+	var offset := Vector3(0, 8, 10)
+	var from := player.position + Vector3(0, 1.2, 0)
+	var direction := offset.normalized()
+	var max_distance := offset.length()
+	var query := PhysicsRayQueryParameters3D.create(from, from + direction * max_distance)
+	query.collide_with_areas = false
+	query.exclude = [player]
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
+	var distance := max_distance
+	if not hit.is_empty():
+		distance = maxf(1.5, (hit.position - from).length())
+	var target := from + direction * distance
+	camera.position = camera.position.lerp(target, minf(1.0, delta * 8.0))
 	camera.look_at(player.position + Vector3(0, 0.5, -2))
 
 func _distance() -> float:
