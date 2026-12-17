@@ -9,8 +9,9 @@ public class RouteRulesTest {
   check(!RouteRules.usable(51.5,-0.1,10,-1));
   check(!RouteRules.usable(51.5,-0.1,Double.NaN,100));
   check(!RouteRules.usable(91,-0.1,10,100));
-  check(RouteRules.url(51.5,-0.1,51.501,-0.12).contains("/routed-foot/route/v1/driving/-0.100000,51.500000;-0.120000,51.501000?"));
+  check(RouteRules.url(51.5,-0.1,51.501,-0.12).contains("/routed-foot/route/v1/walking/-0.100000,51.500000;-0.120000,51.501000?"));
+  check(!RouteRules.url(51.5,-0.1,51.501,-0.12).contains("/driving/"));
   try{RouteRules.url(91,0,0,0);throw new AssertionError("invalid accepted");}catch(IllegalArgumentException expected){}
-  System.out.println("PASS: 9 route policy assertions");
+  System.out.println("PASS: 10 route policy assertions");
  }
 }
