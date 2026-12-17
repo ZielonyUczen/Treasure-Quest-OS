@@ -3,7 +3,7 @@
 Data: 17.12.2026
 
 ## Zrobione
-- G3D-00: audyt repo i gałęzi `p9/agent-3d-prototype` (`6ec35c3`); Godot 4.8 stable zainstalowany; `game3d/` zweryfikowany.
+- G3D-00: audyt repo i gałęzi `p9/agent-3d-prototype` (`6ec35c3`); Godot 4.8 stable i Blender 5.3.1 zainstalowane.
 - G3D-01: headless start głównej sceny (exit 0); UI smoke PASS (8 przycisków, tytuł).
 - G3D-04 (częściowy): `ui/design_system.gd` (tokeny, theme, button/title/body), `ui/main_menu.tscn`/`.gd` (8 przycisków, 7 aktywnych + wyjście), `tests/ui_smoke.gd`; dokumentacja `game3d/docs/`.
 

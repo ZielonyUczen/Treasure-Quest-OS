@@ -2,7 +2,7 @@
 Experimental virtual-only Godot 4.x slice. Existing Android app, Gradle, firmware, saves, GPS/QR gates, Studio and hardware are untouched. No release signing. No external assets.
 
 ## Current status (17.12.2026)
-- G3D-00: repo/branch `p9/agent-3d-prototype` (`6ec35c3`) audited; Godot 4.8 stable installed.
+- G3D-00: repo/branch `p9/agent-3d-prototype` (`6ec35c3`) audited; Godot 4.8 stable and Blender 5.3.1 installed.
 - G3D-01: headless main scene PASS (`--headless --path game3d --quit`, exit 0); UI smoke PASS (`buttons=8`, title `TREASURE QUEST 3D`).
 - G3D-04 partial: `ui/design_system.gd` (tokens/theme/button/title/body), `ui/main_menu.tscn`/`.gd` (8 buttons; 7 active/exit, others locked with tooltips), `tests/ui_smoke.gd`.
 - Visual QA, Android export, movement/collision, performance: OPEN (no screenshot/device measurement yet).

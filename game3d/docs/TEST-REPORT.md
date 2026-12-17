@@ -1,6 +1,6 @@
 # Test Report — Treasure Quest 3D
 
-Data: 17.12.2026 · Środowisko: Windows 11, Godot 4.8 stable (6b1d9928d), JDK/Gradle nie dotyczy 3D.
+Data: 17.12.2026 · Środowisko: Windows 11, Godot 4.8 stable (6b1d9928d), Blender 5.3.1.
 
 ## Wyniki
 | Test | Komenda | Wynik |

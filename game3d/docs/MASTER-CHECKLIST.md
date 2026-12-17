@@ -5,7 +5,7 @@
 - [x] Zainstalowano Godot 4.8 stable
 - [x] Sprawdzono `game3d/` (project.godot, main.tscn, world.gd, README)
 - [x] Utworzono dokumentację G3D-00/01/04
-- [ ] Blender zainstalowany (opcjonalnie na teraz)
+- [x] Blender 5.3.1 zainstalowany (17.12.2026)
 - [ ] Zatwierdzona struktura `game3d/` i granice danych
 
 ## G3D-01 — prototyp
