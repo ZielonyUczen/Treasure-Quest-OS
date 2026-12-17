@@ -1,3 +1,7 @@
+# Treasure Quest 3D · Expedition 1.7.0
+
+[Aktualna instrukcja, zapis i dane mapy REDACTED](HARP.md). Poniżej znajduje się opis wcześniejszej wersji.
+
 # Zaginione Królestwo · Android 3D
 
 Gałąź lokalna p9/agent-integrated-3d zawiera main, p11p12/integration, obie gałęzie architektury, agent-3d-prototype, historię P7/P8/P9 i lokalny interfejs RPG. ARCH-01 obsługuje ustawienia, ARCH-02 zarządza ekranami, oba testy wersji pozostały aktywne. Oryginalne gałęzie są zachowane.

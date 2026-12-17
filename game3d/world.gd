@@ -14,7 +14,17 @@ var CORRECT: Array = []
 
 var player: CharacterBody3D
 var camera: Camera3D
-var avatar: Node3D
+const Explorer = preload("res://core/explorer.gd")
+const Borough = preload("res://core/borough.gd")
+const TravelSave = preload("res://core/travel_save.gd")
+const START := Vector3(-45, .86, 105)
+static var city := true
+var borough: Borough
+var avatar: Explorer
+var hero_button: Button
+var autosave := 0.0
+var last_point := Vector3.INF
+var save_ok := true
 var atlas: Control
 var status: Label
 var hint: Label
@@ -22,6 +32,7 @@ var puzzle: VBoxContainer
 var question: Label
 var choices: Array[Button] = []
 var arrows: Array[Button] = []
+var bases: Array[MeshInstance3D] = []
 var beacons: Array[MeshInstance3D] = []
 var stage := 0
 var puzzle_open := false
@@ -68,10 +79,38 @@ func _ready() -> void:
 	sun.light_energy = 0.72
 	sun.light_color = Color("#ffe1ad")
 	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 42
 	add_child(sun)
-	_build_world()
+	if city:
+		MARKERS = [Vector3(-34,0,86), Vector3(-21.5,0,64.8), Vector3(-2.3,0,34.9), Vector3(16.5,0,5.5)]
+		borough = Borough.new()
+		add_child(borough)
+		_build_relics()
+		_promenade()
+	else:
+		_build_world()
 	_build_player()
 	_build_hud()
+	if city:
+		player.position = START
+		yaw = -.54
+		var record := TravelSave.read()
+		if not record.is_empty():
+			var point := Vector3(record.x,.86,record.z)
+			if borough.dry(point):
+				player.position = point
+			stage = mini(int(record.stage),3)
+			won = int(record.stage)==4
+			completion.visible = won
+			if won:
+				for beacon in beacons:
+					beacon.hide()
+			yaw = record.yaw
+			avatar.dress(int(record.hero))
+		avatar.rotation.y = yaw
+		_update_camera(1)
+	_label_hero()
 	_refresh_status()
 
 func _box(pos: Vector3, size: Vector3, color: Color, solid := false) -> MeshInstance3D:
@@ -145,9 +184,12 @@ func _build_world() -> void:
 	for p in [Vector3(-3, 1.5, -25), Vector3(3, 1.5, -25), Vector3(-3, 1.5, -21), Vector3(3, 1.5, -21)]:
 		_box(p, Vector3(1, 3, 1), Color("#625e59"), true)
 	_box(Vector3(0, 3.2, -25), Vector3(7, 0.6, 1), Color("#625e59"), true)
+	_build_relics()
+
+func _build_relics() -> void:
 	for i in range(MARKERS.size()):
 		var marker: Vector3 = MARKERS[i]
-		_box(marker + Vector3(0, 0.3, 0), Vector3(1.6, 0.6, 1.6), Color("#6b6758"), true)
+		bases.append(_box(marker + Vector3(0, 0.3, 0), Vector3(1.6, 0.6, 1.6), Color("#6b6758"), true))
 		beacons.append(_box(marker + Vector3(0, 1.1, 0), Vector3(0.65, 0.8, 0.65), Color("#ffd260")))
 	_box(MARKERS[3] + Vector3(0, 0.75, 0), Vector3(1.2, 0.5, 0.9), Color("#a7652d"))
 
@@ -161,18 +203,9 @@ func _build_player() -> void:
 	capsule.height = 1.6
 	collider.shape = capsule
 	player.add_child(collider)
-	avatar = Node3D.new()
+	avatar = Explorer.new()
 	player.add_child(avatar)
-	for data in [[Vector3(0, 0.8, 0), Vector3(0.84, 0.09, 0.78), Color("#553621")], [Vector3(0, 0.91, 0), Vector3(0.53, 0.18, 0.54), Color("#815333")], [Vector3(-0.18, -0.59, 0), Vector3(0.22, 0.42, 0.3), Color("#38291f")], [Vector3(0.18, -0.59, 0), Vector3(0.22, 0.42, 0.3), Color("#38291f")], [Vector3(0, -0.18, 0), Vector3(0.65, 0.8, 0.5), Color("#a03924")], [Vector3(0, 0.42, 0), Vector3(0.5, 0.68, 0.5), Color("#e8bb8b")], [Vector3(0, 0, 0.32), Vector3(0.5, 0.55, 0.23), Color("#a67b47")]]:
-		var mesh := BoxMesh.new()
-		mesh.size = data[1]
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = data[2]
-		var part := MeshInstance3D.new()
-		part.mesh = mesh
-		part.material_override = mat
-		avatar.add_child(part)
-		part.position = data[0]
+	avatar.dress(0)
 	camera = Camera3D.new()
 	camera.fov = 61
 	add_child(camera)
@@ -194,8 +227,28 @@ func _build_hud() -> void:
 	leave.offset_right = -16
 	leave.offset_top = 16
 	leave.offset_bottom = 66
-	leave.pressed.connect(func(): get_tree().quit())
+	leave.pressed.connect(_exit_game)
 	ui.add_child(leave)
+	hero_button = Button.new()
+	ui.add_child(hero_button)
+	hero_button.position = Vector2(452,16)
+	hero_button.custom_minimum_size = Vector2(217,50)
+	hero_button.add_theme_font_size_override("font_size",15)
+	hero_button.pressed.connect(_next_hero)
+	var switcher := Button.new()
+	switcher.text = "Las" if city else "REDACTED"
+	switcher.position = Vector2(680,16)
+	switcher.custom_minimum_size = Vector2(126,50)
+	switcher.pressed.connect(_switch_world)
+	ui.add_child(switcher)
+	if city:
+		var credit := Label.new()
+		credit.text = "© OpenStreetMap contributors · ODbL · osm.org/copyright"
+		credit.add_theme_font_size_override("font_size",13)
+		credit.add_theme_constant_override("outline_size",4)
+		credit.add_theme_color_override("font_outline_color",Color.BLACK)
+		credit.position = Vector2(310,509)
+		ui.add_child(credit)
 	var chart := Control.new()
 	ui.add_child(chart)
 	chart.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -205,6 +258,7 @@ func _build_hud() -> void:
 	chart.offset_bottom = 212
 	chart.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chart.draw.connect(_draw_chart.bind(chart))
+	chart.clip_contents = true
 	chart.name = "Atlas"
 	atlas = chart
 	var info := VBoxContainer.new()
@@ -289,7 +343,7 @@ func _build_hud() -> void:
 	again.pressed.connect(_restart)
 	panel.add_child(again)
 	var exit_game := DS.make_button("Wróć do menu")
-	exit_game.pressed.connect(func(): get_tree().quit())
+	exit_game.pressed.connect(_exit_game)
 	panel.add_child(exit_game)
 
 func _physics_process(delta: float) -> void:
@@ -314,14 +368,23 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y -= 15.0 * delta
 	else:
 		player.velocity.y = 0
+	var old := player.position
 	player.move_and_slide()
+	if city:
+		if absf(player.position.x)>309 or absf(player.position.z)>309 or not borough.dry(player.position):
+			player.position = old
+		autosave += delta
+		if autosave>3:
+			autosave = 0
+			if last_point.distance_to(player.position)>.1 or not save_ok:
+				_save()
 	var moving := move.length_squared() > 0.01
 	if moving:
-		avatar.rotation.y = atan2(-move.x, -move.z)
-		var bob := sin(Time.get_ticks_msec() / 100.0) * 0.06
-		avatar.position.y = lerp(avatar.position.y, bob, minf(1.0, delta * 10.0))
-	else:
-		avatar.position.y = lerp(avatar.position.y, 0.0, minf(1.0, delta * 10.0))
+		avatar.rotation.y = lerp_angle(avatar.rotation.y,atan2(-move.x,-move.z),minf(1,delta*14))
+	avatar.animate(delta,moving)
+	if not won:
+		beacons[stage].rotation.y += delta*1.7
+		beacons[stage].position.y = 1.25 + .13*sin(Time.get_ticks_msec()*.003)
 	_update_camera(delta)
 	_refresh_status()
 
@@ -369,6 +432,11 @@ func _restart() -> void:
 	pitch = -0.35
 	touch_dragging = false
 	completion.visible = false
+	if city:
+		player.position = START
+		yaw = -.54
+		_save()
+	_update_camera(1)
 	_refresh_status()
 
 func _distance() -> float:
@@ -381,8 +449,13 @@ func _refresh_status() -> void:
 		status.text = "SKARB ODNALEZIONY!   3/3 klucze"
 		hint.text = "Wirtualna nagroda · Zaginione Królestwo"
 		return
-	status.text = "ZAGINIONE KRÓLESTWO   ◆   Klucze %d/3" % stage
+	status.text = ("REDACTED   ◆   Klucze %d/3" if city else "LAS   ◆   Klucze %d/3") % stage
+	if not save_ok:
+		status.text = "REDACTED · Błąd zapisu"
 	for i in range(beacons.size()):
+		if bases[i].visible != (i>=stage):
+			bases[i].visible = i>=stage
+			bases[i].get_parent().collision_layer = 1 if i>=stage else 0
 		beacons[i].visible = i >= stage
 		var material: StandardMaterial3D = beacons[i].material_override as StandardMaterial3D
 		material.albedo_color = Color("#ffe263") if i == stage else Color("#534a40")
@@ -391,7 +464,7 @@ func _refresh_status() -> void:
 		var direction := Vector2(target.x - player.position.x, target.z - player.position.z)
 		var east := ("wschód" if direction.x >= 0 else "zachód") if absf(direction.x) > 1 else ""
 		var north := ("południe" if direction.y >= 0 else "północ") if absf(direction.y) > 1 else ""
-		var goal := "Skrzynia" if stage == 3 else "Kapliczka %d" % (stage + 1)
+		var goal := "Skrzynia" if stage == 3 else "Punkt %d" % (stage + 1)
 		hint.text = "%s • %.1f m • %s %s" % [goal, _distance(), east, north]
 		if _distance() <= REACH:
 			hint.text = "%s — wybierz Interakcja" % goal
@@ -401,6 +474,7 @@ func _interact() -> void:
 		return
 	if stage == 3:
 		won = true
+		_save()
 		completion.visible = true
 		beacons[3].hide()
 		_refresh_status()
@@ -418,6 +492,7 @@ func _answer(index: int) -> void:
 		question.text = "Spróbuj ponownie · " + QUESTIONS[stage]
 		return
 	stage += 1
+	_save()
 	_close_puzzle()
 	_refresh_status()
 
@@ -427,16 +502,27 @@ func _close_puzzle() -> void:
 
 # North-up map in virtual metres. No coordinates come from a device.
 func _map_point(pos: Vector3) -> Vector2:
+	if city:
+		return Vector2(65,65)+Vector2(pos.x-player.position.x,pos.z-player.position.z)*.62
 	return Vector2(65 + pos.x * 2.9, 65 + (pos.z + 11) * 2.9)
 
 func _draw_chart(chart: Control) -> void:
 	var rect := Rect2(Vector2.ZERO, chart.size)
 	chart.draw_rect(rect, Color("#111e20df"))
 	chart.draw_rect(rect, DS.COLORS.gold, false, 2)
-	var previous := _map_point(Vector3(0, 0, 3))
+	if city:
+		var center := _map_point(Vector3.ZERO)
+		chart.draw_set_transform(center,0,Vector2(.62,.62))
+		for line in borough.map_lines:
+			chart.draw_polyline(line,Color("#7b8179"),3.0)
+		chart.draw_set_transform(Vector2.ZERO)
+		var goal := _map_point(MARKERS[stage])-Vector2(65,65)
+		chart.draw_circle(Vector2(65,65)+goal.limit_length(58),4,Color("#ffd550"))
+	var previous := _map_point(START if city else Vector3(0, 0, 3))
 	for i in range(MARKERS.size()):
 		var point := _map_point(MARKERS[i])
-		chart.draw_dashed_line(previous, point, Color("#af9370"), 1.5, 4.0)
+		if not city:
+			chart.draw_dashed_line(previous, point, Color("#af9370"), 1.5, 4.0)
 		previous = point
 	for i in range(MARKERS.size()):
 		var point := _map_point(MARKERS[i])
@@ -446,3 +532,48 @@ func _draw_chart(chart: Control) -> void:
 	var here := _map_point(player.position)
 	chart.draw_circle(here, 4, Color("#55ebed"))
 	chart.draw_line(here, here + Vector2(-sin(yaw), -cos(yaw)) * 10, Color("#55ebed"), 2)
+func _label_hero() -> void:
+	hero_button.text = "Postać · " + Explorer.NAMES[avatar.hero] + "   ›"
+
+func _next_hero() -> void:
+	avatar.dress((avatar.hero+1)%Explorer.NAMES.size())
+	_label_hero()
+	_save()
+
+func _save() -> void:
+	if city and is_instance_valid(player) and is_instance_valid(avatar):
+		save_ok = TravelSave.write(player.position,4 if won else stage,avatar.hero,yaw)
+		if save_ok:
+			last_point = player.position
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_save()
+
+func _exit_game() -> void:
+	_save()
+	get_tree().quit()
+
+func _switch_world() -> void:
+	_save()
+	city = not city
+	get_tree().reload_current_scene()
+
+# Decorative expedition lanterns along the mapped street, not real street furniture.
+func _promenade() -> void:
+	var forward := Vector3(.516,0,-.857)
+	var right := Vector3(.857,0,.516)
+	for i in range(10):
+		var anchor := Vector3(-46,0,106) + forward*(i*12)
+		for side in [-1,1]:
+			var spot: Vector3 = anchor + right*side*4
+			_box(spot+Vector3.UP*1.52,Vector3(.12,3.04,.12),Color("#27292c"))
+			_box(spot+Vector3.UP*.26,Vector3(.32,.52,.32),Color("#48403c"))
+			_box(spot+Vector3.UP*3.13,Vector3(.42,.6,.42),Color("#ffd899"))
+			_spire(spot+Vector3.UP*3.62,.47,.44,Color("#243330"))
+			if i%2==0:
+				var banner := _box(spot+Vector3.UP*2.23+right*.46*side,Vector3(.89,1.3,.055),Color("#8c2f24" if side==1 else "#124c53"))
+				banner.rotation.y = -.54
+				var crest := _box(banner.position-forward*.045,Vector3(.39,.39,.05),Color("#efbe56"))
+				crest.rotation.y = -.54
+				crest.rotate_object_local(Vector3.FORWARD,PI/4)

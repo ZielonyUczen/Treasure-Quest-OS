@@ -46,7 +46,7 @@ final class QuestLauncher extends ScrollView {
   }
   boolean resume=LauncherState.canContinue(hasPack,stage);
   Button enter=new Button(host);
-  enter.setText("Graj w 3D · Zaginione Królestwo");
+  enter.setText("Graj w 3D · Expedition");
   enter.setAllCaps(false);enter.setMinHeight(dp(52));
   ExpeditionArt.action(enter,true);
   enter.setOnClickListener(v->host.startActivity(new android.content.Intent(host,KingdomActivity.class)));

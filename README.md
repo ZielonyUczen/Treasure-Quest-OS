@@ -1,3 +1,7 @@
+# Treasure Quest 3D · Expedition 1.7.0
+
+[Aktualna instrukcja, zapis i dane mapy REDACTED](game3d/HARP.md). Poniżej znajduje się opis wcześniejszej wersji.
+
 # Treasure Quest 3D · Zaginione Królestwo
 
 Wersja integracyjna Android, 17.12.2026. Wybierz **Graj w 3D · Zaginione Królestwo** na ekranie głównym. Wirtualny las działa w Godot 4.4.1 w osobnym procesie tego samego APK. Powrót do menu kończy sesję 3D. Pozostałe tryby Androida zachowują interfejs RPG i dotychczasowe zasady GPS, QR oraz zapisu.
