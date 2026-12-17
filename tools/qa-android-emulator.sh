@@ -49,8 +49,19 @@ ls -la "$ANDROID_AVD_HOME" | tee qa-evidence/avd-directory.txt
 "$emu" -list-avds | tee qa-evidence/avd-list.txt
 test -f "$ANDROID_AVD_HOME/$name.ini"
 grep -Fxq "$name" qa-evidence/avd-list.txt || { echo "AVD not visible to emulator" >&2; exit 1; }
-echo "Starting emulator $serial"
-"$emu" -avd "$name" -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on >qa-evidence/emulator.log 2>&1 &
+# Compile instrumentation APK before launching the emulator: concurrent Gradle
+# compilation and first-boot SystemUI work caused CPU starvation and a system ANR.
+echo "Prebuilding app and instrumentation APKs without an emulator"
+timeout --kill-after=15s 600s gradle --no-daemon --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest
+# Reduce software-rendered pixel count while keeping the phone's logical dp size.
+config="$ANDROID_AVD_HOME/$name.avd/config.ini"
+test -f "$config"
+sed -i -E '/^hw\.lcd\.(width|height|density)[[:space:]]*=/d' "$config"
+printf '\nhw.lcd.width=720\nhw.lcd.height=1560\nhw.lcd.density=293\n' >> "$config"
+cores=2
+if (( $(nproc) >= 6 )); then cores=4; fi
+echo "Starting emulator $serial with $cores cores"
+"$emu" -avd "$name" -port 5554 -cores "$cores" -memory 3072 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -accel on >qa-evidence/emulator.log 2>&1 &
 emu_pid=$!
 timeout --kill-after=3s 20s adb start-server
 deadline=$((SECONDS+300))
@@ -104,7 +115,7 @@ while (( SECONDS < deadline )); do
   grep 'mCurrentFocus=' qa-evidence/window-preflight.txt | tee -a qa-evidence/focus-history.txt || true
   if grep -Eq 'mCurrentFocus=.*pl\.treasurequest\.player/.*MainActivity' qa-evidence/window-preflight.txt; then
     consecutive=$((consecutive+1))
-    if (( consecutive >= 2 )); then focused=1; break; fi
+    if (( consecutive >= 5 )); then focused=1; break; fi
   else
     consecutive=0
     adb_cmd shell input keyevent KEYCODE_WAKEUP
@@ -126,4 +137,4 @@ if grep -Fxq 'package:pl.treasurequest.player' qa-evidence/packages-after-prefli
   echo "::error::Preflight package still installed; refusing conflicting Gradle installation"
   exit 1
 fi
-timeout --kill-after=15s 600s gradle --no-daemon :app:connectedDebugAndroidTest
+timeout --kill-after=15s 600s gradle --no-daemon --max-workers=1 :app:connectedDebugAndroidTest
