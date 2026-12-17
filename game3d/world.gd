@@ -5,6 +5,7 @@ const SPEED := 5.0
 const REACH := 2.5
 const Schema = preload("res://core/scenario_schema.gd")
 const GameState = preload("res://ui/game_state.gd")
+const DS = preload("res://ui/design_system.gd")
 
 var MARKERS: Array = []
 var QUESTIONS: Array = []
@@ -25,6 +26,7 @@ var stage := 0
 var puzzle_open := false
 var won := false
 var previous_e := false
+var completion: Control
 
 func _to_markers(raw: Array) -> Array:
 	var out: Array[Vector3] = []
@@ -214,6 +216,24 @@ func _build_hud() -> void:
 	action.focus_mode = Control.FOCUS_NONE
 	action.pressed.connect(_interact)
 
+	completion = Control.new()
+	completion.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	completion.mouse_filter = Control.MOUSE_FILTER_STOP
+	completion.visible = false
+	ui.add_child(completion)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	completion.add_child(center)
+	var panel := VBoxContainer.new()
+	panel.custom_minimum_size = Vector2(420, 0)
+	panel.add_theme_constant_override("separation", 12)
+	center.add_child(panel)
+	panel.add_child(DS.make_title("PRZYGODA ZAKOŃCZONA"))
+	panel.add_child(DS.make_body("3/3 kluczy · skrzynia otwarta"))
+	var again := DS.make_button("Zagraj ponownie")
+	again.pressed.connect(_restart)
+	panel.add_child(again)
+
 func _physics_process(delta: float) -> void:
 	var e := Input.is_physical_key_pressed(KEY_E)
 	if e and not previous_e:
@@ -263,6 +283,17 @@ func _update_camera(delta: float) -> void:
 	camera.position = camera.position.lerp(target, minf(1.0, delta * 8.0))
 	camera.look_at(player.position + Vector3(0, 0.5, -2))
 
+func _restart() -> void:
+	stage = 0
+	won = false
+	puzzle_open = false
+	player.position = Vector3(0, 0.85, 3)
+	player.velocity = Vector3.ZERO
+	avatar.position.y = 0.0
+	camera.position = player.position + Vector3(0, 8, 10)
+	completion.visible = false
+	_refresh_status()
+
 func _distance() -> float:
 	var target: Vector3 = MARKERS[stage]
 	return Vector2(player.position.x - target.x, player.position.z - target.z).length()
@@ -292,6 +323,7 @@ func _interact() -> void:
 		return
 	if stage == 3:
 		won = true
+		completion.visible = true
 		beacons[3].hide()
 		_refresh_status()
 		return
