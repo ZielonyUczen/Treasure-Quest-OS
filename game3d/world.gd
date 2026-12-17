@@ -27,6 +27,10 @@ var puzzle_open := false
 var won := false
 var previous_e := false
 var completion: Control
+var yaw := 0.0
+var pitch := -0.35
+var touch_dragging := false
+var touch_point := Vector2.ZERO
 
 func _to_markers(raw: Array) -> Array:
 	var out: Array[Vector3] = []
@@ -267,8 +271,24 @@ func _physics_process(delta: float) -> void:
 	_update_camera(delta)
 	_refresh_status()
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not OS.has_feature("mobile"):
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			touch_dragging = true
+			touch_point = event.position
+		else:
+			touch_dragging = false
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and touch_dragging:
+		yaw -= (event.position.x - touch_point.x) * 0.006
+		pitch = clampf(pitch + (event.position.y - touch_point.y) * 0.004, -1.25, 0.45)
+		touch_point = event.position
+		get_viewport().set_input_as_handled()
+
 func _update_camera(delta: float) -> void:
-	var offset := Vector3(0, 8, 10)
+	var offset := Vector3(sin(yaw) * 10.0, 8.0 + sin(pitch) * 3.0, cos(yaw) * 10.0)
 	var from := player.position + Vector3(0, 1.2, 0)
 	var direction := offset.normalized()
 	var max_distance := offset.length()
@@ -290,8 +310,11 @@ func _restart() -> void:
 	player.position = Vector3(0, 0.85, 3)
 	player.velocity = Vector3.ZERO
 	avatar.position.y = 0.0
-	camera.position = player.position + Vector3(0, 8, 10)
-	completion.visible = false
+		camera.position = player.position + Vector3(0, 8, 10)
+		yaw = 0.0
+		pitch = -0.35
+		touch_dragging = false
+		completion.visible = false
 	_refresh_status()
 
 func _distance() -> float:
