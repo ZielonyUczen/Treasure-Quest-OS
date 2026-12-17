@@ -25,6 +25,18 @@ var hero_button: Button
 var autosave := 0.0
 var last_point := Vector3.INF
 var save_ok := true
+var climate := preload("res://core/climate.gd").new()
+var hud: Control
+var gps: Object
+var live := false
+var manual_position := Vector3.ZERO
+var live_fix := false
+var gps_button: Button
+var gps_label: Label
+var speed_button: Button
+var action: Button
+var chest: MeshInstance3D
+var running := true
 var atlas: Control
 var status: Label
 var hint: Label
@@ -92,6 +104,13 @@ func _ready() -> void:
 		_build_world()
 	_build_player()
 	_build_hud()
+	add_child(climate)
+	climate.setup(environment,sun,player,hud)
+	speed_button = climate.control(hud,328,116)
+	speed_button.text = "Bieg"
+	speed_button.pressed.connect(_pace)
+	if city:
+		_setup_gps()
 	if city:
 		player.position = START
 		yaw = -.54
@@ -107,9 +126,11 @@ func _ready() -> void:
 				for beacon in beacons:
 					beacon.hide()
 			yaw = record.yaw
-			avatar.dress(int(record.hero))
+		avatar.dress(int(record.get("hero",0)))
 		avatar.rotation.y = yaw
 		_update_camera(1)
+	else:
+		avatar.dress(0)
 	_label_hero()
 	_refresh_status()
 
@@ -191,7 +212,7 @@ func _build_relics() -> void:
 		var marker: Vector3 = MARKERS[i]
 		bases.append(_box(marker + Vector3(0, 0.3, 0), Vector3(1.6, 0.6, 1.6), Color("#6b6758"), true))
 		beacons.append(_box(marker + Vector3(0, 1.1, 0), Vector3(0.65, 0.8, 0.65), Color("#ffd260")))
-	_box(MARKERS[3] + Vector3(0, 0.75, 0), Vector3(1.2, 0.5, 0.9), Color("#a7652d"))
+	chest = _box(MARKERS[3] + Vector3(0, 0.75, 0), Vector3(1.2, 0.5, 0.9), Color("#a7652d"))
 
 func _build_player() -> void:
 	player = CharacterBody3D.new()
@@ -205,7 +226,6 @@ func _build_player() -> void:
 	player.add_child(collider)
 	avatar = Explorer.new()
 	player.add_child(avatar)
-	avatar.dress(0)
 	camera = Camera3D.new()
 	camera.fov = 61
 	add_child(camera)
@@ -216,6 +236,7 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var ui := Control.new()
+	hud = ui
 	layer.add_child(ui)
 	ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -310,7 +331,7 @@ func _build_hud() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		controls.add_child(b)
 		arrows.append(b)
-	var action := Button.new()
+	action = Button.new()
 	ui.add_child(action)
 	action.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	action.offset_left = -170
@@ -352,7 +373,7 @@ func _physics_process(delta: float) -> void:
 		_interact()
 	previous_e = e
 	var move := Vector3.ZERO
-	if not puzzle_open and not won:
+	if not puzzle_open and not won and not live:
 		if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT) or arrows[0].is_pressed():
 			move.x -= 1
 		if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT) or arrows[3].is_pressed():
@@ -362,26 +383,35 @@ func _physics_process(delta: float) -> void:
 		if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN) or arrows[2].is_pressed():
 			move.z += 1
 	move = move.normalized().rotated(Vector3.UP, yaw)
-	player.velocity.x = move.x * SPEED
-	player.velocity.z = move.z * SPEED
+	var pace := SPEED if running else 1.55
+	player.velocity.x = move.x * pace
+	player.velocity.z = move.z * pace
 	if not player.is_on_floor():
 		player.velocity.y -= 15.0 * delta
 	else:
 		player.velocity.y = 0
 	var old := player.position
-	player.move_and_slide()
+	if live:
+		player.velocity = Vector3.ZERO
+		if not puzzle_open and not won:
+			_follow(delta)
+	else:
+		player.move_and_slide()
 	if city:
 		if absf(player.position.x)>309 or absf(player.position.z)>309 or not borough.dry(player.position):
 			player.position = old
 		autosave += delta
-		if autosave>3:
+		if not live and autosave>3:
 			autosave = 0
 			if last_point.distance_to(player.position)>.1 or not save_ok:
 				_save()
-	var moving := move.length_squared() > 0.01
+	move = player.position-old
+	move.y = 0
+	var velocity := move.length()/delta
+	var moving := velocity>.12 and velocity<12
 	if moving:
 		avatar.rotation.y = lerp_angle(avatar.rotation.y,atan2(-move.x,-move.z),minf(1,delta*14))
-	avatar.animate(delta,moving)
+	avatar.animate(delta,velocity if moving else 0.0)
 	if not won:
 		beacons[stage].rotation.y += delta*1.7
 		beacons[stage].position.y = 1.25 + .13*sin(Time.get_ticks_msec()*.003)
@@ -405,7 +435,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _update_camera(delta: float) -> void:
-	var offset := Vector3(sin(yaw) * 6.5, 4.0 + sin(pitch) * 2.4, cos(yaw) * 6.5)
+	var offset := Vector3(sin(yaw) * 4.6, 3.15 + sin(pitch) * 1.9, cos(yaw) * 4.6)
 	var from := player.position + Vector3(0, 1.2, 0)
 	var direction := offset.normalized()
 	var max_distance := offset.length()
@@ -418,9 +448,10 @@ func _update_camera(delta: float) -> void:
 		distance = maxf(1.5, (hit.position - from).length())
 	var target := from + direction * distance
 	camera.position = camera.position.lerp(target, minf(1.0, delta * 8.0))
-	camera.look_at(player.position + Vector3(0, 0.5, -2).rotated(Vector3.UP, yaw))
+	camera.look_at(player.position + Vector3(0, 0.52, -1.5).rotated(Vector3.UP, yaw))
 
 func _restart() -> void:
+	_stop_gps()
 	stage = 0
 	won = false
 	puzzle_open = false
@@ -453,12 +484,15 @@ func _refresh_status() -> void:
 	if not save_ok:
 		status.text = "REDACTED · Błąd zapisu"
 	for i in range(beacons.size()):
-		if bases[i].visible != (i>=stage):
-			bases[i].visible = i>=stage
+		if bases[i].visible != (i>=stage and not live):
+			bases[i].visible = i>=stage and not live
 			bases[i].get_parent().collision_layer = 1 if i>=stage else 0
-		beacons[i].visible = i >= stage
+		beacons[i].visible = i >= stage and not live
 		var material: StandardMaterial3D = beacons[i].material_override as StandardMaterial3D
 		material.albedo_color = Color("#ffe263") if i == stage else Color("#534a40")
+	if live:
+		hint.text = "Podgląd GPS · zadania dostępne po wyłączeniu"
+		return
 	if not puzzle_open:
 		var target: Vector3 = MARKERS[stage]
 		var direction := Vector2(target.x - player.position.x, target.z - player.position.z)
@@ -470,7 +504,7 @@ func _refresh_status() -> void:
 			hint.text = "%s — wybierz Interakcja" % goal
 
 func _interact() -> void:
-	if won or puzzle_open or _distance() > REACH:
+	if live or won or puzzle_open or _distance() > REACH:
 		return
 	if stage == 3:
 		won = true
@@ -516,6 +550,10 @@ func _draw_chart(chart: Control) -> void:
 		for line in borough.map_lines:
 			chart.draw_polyline(line,Color("#7b8179"),3.0)
 		chart.draw_set_transform(Vector2.ZERO)
+		if live:
+			chart.draw_circle(Vector2(65,65),4,Color("#55ebed"))
+			chart.draw_line(Vector2(65,65),Vector2(65,65)+Vector2(-sin(yaw),-cos(yaw))*10,Color("#55ebed"),2)
+			return
 		var goal := _map_point(MARKERS[stage])-Vector2(65,65)
 		chart.draw_circle(Vector2(65,65)+goal.limit_length(58),4,Color("#ffd550"))
 	var previous := _map_point(START if city else Vector3(0, 0, 3))
@@ -542,7 +580,7 @@ func _next_hero() -> void:
 
 func _save() -> void:
 	if city and is_instance_valid(player) and is_instance_valid(avatar):
-		save_ok = TravelSave.write(player.position,4 if won else stage,avatar.hero,yaw)
+		save_ok = TravelSave.write(manual_position if live else player.position,4 if won else stage,avatar.hero,yaw)
 		if save_ok:
 			last_point = player.position
 
@@ -551,10 +589,12 @@ func _notification(what: int) -> void:
 		_save()
 
 func _exit_game() -> void:
+	_stop_gps()
 	_save()
 	get_tree().quit()
 
 func _switch_world() -> void:
+	_stop_gps()
 	_save()
 	city = not city
 	get_tree().reload_current_scene()
@@ -569,7 +609,12 @@ func _promenade() -> void:
 			var spot: Vector3 = anchor + right*side*4
 			_box(spot+Vector3.UP*1.52,Vector3(.12,3.04,.12),Color("#27292c"))
 			_box(spot+Vector3.UP*.26,Vector3(.32,.52,.32),Color("#48403c"))
-			_box(spot+Vector3.UP*3.13,Vector3(.42,.6,.42),Color("#ffd899"))
+			var lamp := _box(spot+Vector3.UP*3.13,Vector3(.42,.6,.42),Color("#ffd899"))
+			var bulb := lamp.material_override as StandardMaterial3D
+			bulb.emission_enabled = true
+			bulb.emission = Color("#ffbf64")
+			climate.bulbs.append(bulb)
+			climate.lamp_positions.append(spot+Vector3.UP*2.95)
 			_spire(spot+Vector3.UP*3.62,.47,.44,Color("#243330"))
 			if i%2==0:
 				var banner := _box(spot+Vector3.UP*2.23+right*.46*side,Vector3(.89,1.3,.055),Color("#8c2f24" if side==1 else "#124c53"))
@@ -577,3 +622,68 @@ func _promenade() -> void:
 				var crest := _box(banner.position-forward*.045,Vector3(.39,.39,.05),Color("#efbe56"))
 				crest.rotation.y = -.54
 				crest.rotate_object_local(Vector3.FORWARD,PI/4)
+
+
+func _pace() -> void:
+	running = not running
+	speed_button.text = "Bieg" if running else "Chód"
+
+func _setup_gps() -> void:
+	gps_button = climate.control(hud,452,152)
+	gps_button.text = "Włącz GPS"
+	gps_label = Label.new()
+	hud.add_child(gps_label)
+	gps_label.position = Vector2(20,138)
+	gps_label.add_theme_constant_override("outline_size",5)
+	gps_label.add_theme_color_override("font_outline_color",Color.BLACK)
+	if not Engine.has_singleton("HarpLive"):
+		gps_button.disabled = true
+		return
+	gps = Engine.get_singleton("HarpLive")
+	gps_button.pressed.connect(_toggle_gps)
+
+func _toggle_gps() -> void:
+	if live:
+		_stop_gps()
+	elif not puzzle_open and not won:
+		manual_position = player.position
+		live = true
+		live_fix = false
+		gps.follow(true)
+		gps_button.text = "Wyłącz GPS"
+		speed_button.disabled = true
+		action.disabled = true
+		chest.hide()
+		for arrow in arrows:
+			arrow.disabled = true
+
+func _stop_gps() -> void:
+	if not live:
+		return
+	gps.follow(false)
+	live = false
+	player.position = manual_position
+	gps_button.text = "Włącz GPS"
+	gps_label.text = ""
+	speed_button.disabled = false
+	action.disabled = false
+	chest.show()
+	for arrow in arrows:
+		arrow.disabled = false
+	_update_camera(1)
+
+func _follow(delta: float) -> void:
+	var sample: String = gps.sample()
+	var values := sample.split(",")
+	if values.size()!=3:
+		gps_label.text = {"outside":"Poza obszarem REDACTED","permission":"Wymagana dokładna lokalizacja","disabled":"Włącz lokalizację w telefonie","weak":"Zbyt mała dokładność GPS","stale":"Sygnał GPS utracony"}.get(sample,"Oczekiwanie na GPS…")
+		return
+	var target := Vector3(values[0].to_float(),.86,values[1].to_float())
+	var distance := player.position.distance_to(target)
+	if not live_fix or distance>20:
+		player.position = target
+		live_fix = true
+		_update_camera(1)
+	elif distance>.5:
+		player.position = player.position.move_toward(target,minf(distance*2,6)*delta)
+	gps_label.text = "GPS ±%s m · mapa poglądowa" % values[2]

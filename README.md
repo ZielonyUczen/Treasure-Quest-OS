@@ -1,6 +1,6 @@
-# Treasure Quest 3D · Expedition 1.7.0
+# Treasure Quest 3D · Expedition 1.8.0
 
-[Aktualna instrukcja, zapis i dane mapy REDACTED](game3d/HARP.md). Poniżej znajduje się opis wcześniejszej wersji.
+[Wersja 1.8 i plan rozwoju](game3d/HARP-1.8.md). [Zapis i dane mapy REDACTED](game3d/HARP.md). Poniżej znajduje się opis wcześniejszej wersji.
 
 # Treasure Quest 3D · Zaginione Królestwo
 
@@ -82,3 +82,4 @@ P16 (kandydat Android) po decyzji A0 o release buildzie/signingu; potem CI i wer
 ## CI maintenance
 
 Trzy workflowy (Android, ESP32, Chest) uruchamiane na `p11p12/integration`; Android/Gradle 8.9, ESP-IDF v5.4.3, chest C3. Brak fizycznej akceptacji i stable signing na tej gałęzi.
+

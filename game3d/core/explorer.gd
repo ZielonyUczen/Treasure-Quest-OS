@@ -5,6 +5,34 @@ var joints: Array[Node3D] = []
 var clock := 0.0
 var stride := 0.0
 var hero := 0
+var mixer: AnimationPlayer
+var models := ["map","scout","guard"]
+
+func _load_model() -> bool:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var path := "res://actors/%s.glb" % models[hero]
+	if doc.append_from_file(path,state)!=OK:
+		return false
+	var model := doc.generate_scene(state) as Node3D
+	if not model:
+		return false
+	mixer = null
+	for node in model.find_children("*","AnimationPlayer",true,false):
+		mixer = node
+		break
+	for clip in ["Idle","Walk","Run"]:
+		if mixer==null or not mixer.has_animation(clip):
+			mixer = null
+			model.free()
+			return false
+		mixer.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	model.position.y = -.79
+	model.rotation.y = PI
+	add_child(model)
+	mixer.play("Idle")
+	return true
+
 
 func _piece(parent: Node3D, pos: Vector3, size: Vector3, color: String, shape := "ball") -> void:
 	var visual := MeshInstance3D.new()
@@ -35,6 +63,9 @@ func dress(index: int) -> void:
 		child.queue_free()
 	joints.clear()
 	hero = index
+	mixer = null
+	if _load_model():
+		return
 	var coat: String = ["#217f81","#457239","#394d78"][hero]
 	var trim: String = ["#f8b74d","#bb632c","#d8af57"][hero]
 	var skin: String = ["#c68862","#805038","#dba57a"][hero]
@@ -74,7 +105,14 @@ func dress(index: int) -> void:
 			_piece(self,Vector3(0,.09,.322),Vector3(.615,.705,.11),coat)
 			_piece(self,Vector3(0,.09,.39),Vector3(.18,.18,.045),trim)
 
-func animate(delta: float, moving: bool) -> void:
+func animate(delta: float, speed: float) -> void:
+	var moving := speed>.12
+	if mixer!=null:
+		var target := "Run" if speed>2.45 else ("Walk" if moving else "Idle")
+		if mixer.current_animation!=target:
+			mixer.play(target,.18)
+		mixer.speed_scale = clampf(speed/(3.1 if target=="Run" else 1.35),.65,1.65) if moving else 1.0
+		return
 	clock += delta
 	stride = move_toward(stride,1.0 if moving else 0.0,delta*6)
 	var step := sin(clock*12)*stride
