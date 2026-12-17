@@ -3,10 +3,14 @@ extends Node3D
 
 const SPEED := 5.0
 const REACH := 2.5
-const MARKERS := [Vector3(0, 0, -6), Vector3(9, 0, -12), Vector3(-8, 0, -16), Vector3(0, 0, -23)]
-const QUESTIONS := ["Co wskazuje północ?", "Ile boków ma trójkąt?", "Co otwiera zamek?"]
-const OPTIONS := [["Kompas", "Latarnia", "Mapa bez kierunków"], ["Dwa", "Trzy", "Cztery"], ["Kamień", "Liść", "Klucz"]]
-const CORRECT := [0, 1, 2]
+const Schema = preload("res://core/scenario_schema.gd")
+const GameState = preload("res://ui/game_state.gd")
+const DS = preload("res://ui/design_system.gd")
+
+var MARKERS: Array = []
+var QUESTIONS: Array = []
+var OPTIONS: Array = []
+var CORRECT: Array = []
 
 var player: CharacterBody3D
 var camera: Camera3D
@@ -22,8 +26,26 @@ var stage := 0
 var puzzle_open := false
 var won := false
 var previous_e := false
+var completion: Control
+
+func _to_markers(raw: Array) -> Array:
+	var out: Array[Vector3] = []
+	for m in raw:
+		out.append(Vector3(float(m["x"]), float(m["y"]), float(m["z"])))
+	return out
+
 
 func _ready() -> void:
+	var data := Schema.prototype()
+	var errors := Schema.validate(data)
+	if not errors.is_empty():
+		push_error("ScenarioSchema invalid: " + str(errors))
+		return
+	MARKERS = _to_markers(data["markers"])
+	QUESTIONS = data["questions"]
+	OPTIONS = data["options"]
+	CORRECT = data["correct"]
+
 	var env := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
@@ -194,6 +216,24 @@ func _build_hud() -> void:
 	action.focus_mode = Control.FOCUS_NONE
 	action.pressed.connect(_interact)
 
+	completion = Control.new()
+	completion.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	completion.mouse_filter = Control.MOUSE_FILTER_STOP
+	completion.visible = false
+	ui.add_child(completion)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	completion.add_child(center)
+	var panel := VBoxContainer.new()
+	panel.custom_minimum_size = Vector2(420, 0)
+	panel.add_theme_constant_override("separation", 12)
+	center.add_child(panel)
+	panel.add_child(DS.make_title("PRZYGODA ZAKOŃCZONA"))
+	panel.add_child(DS.make_body("3/3 kluczy · skrzynia otwarta"))
+	var again := DS.make_button("Zagraj ponownie")
+	again.pressed.connect(_restart)
+	panel.add_child(again)
+
 func _physics_process(delta: float) -> void:
 	var e := Input.is_physical_key_pressed(KEY_E)
 	if e and not previous_e:
@@ -217,15 +257,42 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.velocity.y = 0
 	player.move_and_slide()
-	if move.length_squared() > 0.01:
+	var moving := move.length_squared() > 0.01
+	if moving:
 		avatar.rotation.y = atan2(-move.x, -move.z)
+		var bob := sin(Time.get_ticks_msec() / 100.0) * 0.06
+		avatar.position.y = lerp(avatar.position.y, bob, minf(1.0, delta * 10.0))
+	else:
+		avatar.position.y = lerp(avatar.position.y, 0.0, minf(1.0, delta * 10.0))
 	_update_camera(delta)
 	_refresh_status()
 
 func _update_camera(delta: float) -> void:
-	var target := player.position + Vector3(0, 8, 10)
-	camera.position = camera.position.lerp(target, minf(1.0, delta * 7.0))
+	var offset := Vector3(0, 8, 10)
+	var from := player.position + Vector3(0, 1.2, 0)
+	var direction := offset.normalized()
+	var max_distance := offset.length()
+	var query := PhysicsRayQueryParameters3D.create(from, from + direction * max_distance)
+	query.collide_with_areas = false
+	query.exclude = [player]
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
+	var distance := max_distance
+	if not hit.is_empty():
+		distance = maxf(1.5, (hit.position - from).length())
+	var target := from + direction * distance
+	camera.position = camera.position.lerp(target, minf(1.0, delta * 8.0))
 	camera.look_at(player.position + Vector3(0, 0.5, -2))
+
+func _restart() -> void:
+	stage = 0
+	won = false
+	puzzle_open = false
+	player.position = Vector3(0, 0.85, 3)
+	player.velocity = Vector3.ZERO
+	avatar.position.y = 0.0
+	camera.position = player.position + Vector3(0, 8, 10)
+	completion.visible = false
+	_refresh_status()
 
 func _distance() -> float:
 	var target: Vector3 = MARKERS[stage]
@@ -236,7 +303,7 @@ func _refresh_status() -> void:
 		status.text = "SKARB ODNALEZIONY!   3/3 klucze"
 		hint.text = "Koniec prototypu — wirtualna nagroda."
 		return
-	status.text = "LOST KINGDOM   |   Klucze: %d/3" % stage
+	status.text = "LOST KINGDOM | %s | Klucze: %d/3" % [GameState.get_world().to_upper(), stage]
 	for i in range(beacons.size()):
 		beacons[i].visible = i >= stage
 		var material: StandardMaterial3D = beacons[i].material_override as StandardMaterial3D
@@ -256,6 +323,7 @@ func _interact() -> void:
 		return
 	if stage == 3:
 		won = true
+		completion.visible = true
 		beacons[3].hide()
 		_refresh_status()
 		return
