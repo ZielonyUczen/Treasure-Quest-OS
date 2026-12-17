@@ -2,8 +2,20 @@ plugins { id 'com.android.application' }
 android {
  namespace 'pl.treasurequest.player'
  compileSdk 35
+ packaging { jniLibs { useLegacyPackaging = true } }
  defaultConfig { applicationId 'pl.treasurequest.player'; minSdk 26; targetSdk 34; versionCode 16; versionName '1.6.1-p7-qa-alpha'; testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
 dependencies { implementation 'org.osmdroid:osmdroid-android:6.1.20'; implementation 'com.journeyapps:zxing-android-embedded:4.3.0'; testImplementation 'junit:junit:4.13.2'; testImplementation 'org.json:json:20240303'; androidTestImplementation 'androidx.test:runner:1.6.2'; androidTestImplementation 'androidx.test.ext:junit:1.2.1'; androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1' }
+// Ship the playable scene from the merged Godot project, excluding editor caches.
+def gameAssets = tasks.register('stageGameAssets', Sync) {
+ from('../game3d') {
+  include 'project.godot', 'main.tscn', 'world.gd', 'ui/*.gd', 'ui/*.tscn', 'core/*.gd'
+ }
+ into layout.buildDirectory.dir('generated/questWorld')
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/questWorld'))
+tasks.named('preBuild').configure { dependsOn(gameAssets) }
+dependencies { implementation 'org.godotengine:godot:4.4.1.stable' }
+dependencies { implementation 'androidx.fragment:fragment:1.7.1' }

@@ -48,7 +48,7 @@ final class SettingsMenu {
         }
         new AlertDialog.Builder(activity)
                 .setTitle(Action.VERSION.label)
-                .setMessage("Treasure Quest OS\n" + version + "\nAndroid · GPS · OSM · LAN\n© OpenStreetMap contributors (mapy)")
+                .setMessage("Treasure Quest OS\n" + version + "\nP11/P12 candidate · 3D alpha\nAndroid · GPS · OSM · LAN\n© OpenStreetMap contributors (mapy)")
                 .setPositiveButton("OK", null)
                 .show();
     }

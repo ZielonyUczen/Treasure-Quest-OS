@@ -1,3 +1,15 @@
+# Treasure Quest 3D · Zaginione Królestwo
+
+Wersja integracyjna Android, 17.12.2026. Wybierz **Graj w 3D · Zaginione Królestwo** na ekranie głównym. Wirtualny las działa w Godot 4.4.1 w osobnym procesie tego samego APK. Powrót do menu kończy sesję 3D. Pozostałe tryby Androida zachowują interfejs RPG i dotychczasowe zasady GPS, QR oraz zapisu.
+
+- Przytrzymaj strzałkę, aby iść. Przeciągnij palcem po świecie, aby obrócić kamerę. Góra minimapy wskazuje północ. Turkusowy punkt oznacza gracza, biały pierścień aktywny cel.
+- Podejdź do kapliczki na odległość maksymalnie 2,5 m i wybierz **Interakcja**. Zdobądź trzy klucze, odwiedź skrzynię i wybierz powtórkę albo powrót do menu.
+- Gra 3D ma jeden świat i nie zapisuje postępów. Wirtualne nagrody nie wpływają na terenową przygodę ani sprzęt. [Szczegóły integracji](game3d/INTEGRATION.md).
+
+---
+
+## Wcześniejszy stan przed integracją 3D
+
 # Treasure Quest OS — Android QA candidate (P9 / P11 / P12 / P15)
 
 **Stan:** aplikacja debug działa i jest uruchamiona na urządzeniu testowym. P9, P11, P12 i P15 są zintegrowane na gałęzi `p11p12/integration` (kod `6874744b8bcea48726612463f578b65757a2859b`, ten plik README `3e496d5`). P16 (kandydat wydania Android) czeka na decyzję o buildzie release/signing. P8, P10, P13 i P14 pozostają odłożone. Aktualizacja: 16.12.2026.

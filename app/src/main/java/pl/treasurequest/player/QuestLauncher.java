@@ -27,7 +27,7 @@ final class QuestLauncher extends ScrollView {
   content.setPadding(dp(18),dp(24),dp(18),dp(24));addView(content,new ScrollView.LayoutParams(-1,-2));
   LinearLayout brandRow=new LinearLayout(host);brandRow.setOrientation(LinearLayout.HORIZONTAL);brandRow.setGravity(Gravity.CENTER_VERTICAL);
     brandRow.addView(new PixelSpriteView(host,PixelIcons.Icon.CHEST,theme.gold),new LinearLayout.LayoutParams(dp(30),dp(30)));
-    TextView brand=label("TREASURE QUEST   /   ATLAS",13,ExpeditionArt.GOLD);brand.setLetterSpacing(.08f);brand.setTypeface(Typeface.SERIF,Typeface.BOLD);
+    TextView brand=label("TREASURE QUEST   /   3D",13,ExpeditionArt.GOLD);brand.setLetterSpacing(.08f);brand.setTypeface(Typeface.SERIF,Typeface.BOLD);
     LinearLayout.LayoutParams brandParams=new LinearLayout.LayoutParams(-2,-2);brandParams.leftMargin=dp(10);brandRow.addView(brand,brandParams);
     content.addView(brandRow,new LinearLayout.LayoutParams(-1,-2));
     TextView heading=label("Twoje przygody",Typography.HEADING_SP,theme.text);heading.setTypeface(Typeface.SERIF,Typeface.BOLD);space(content,heading,8);
@@ -45,8 +45,14 @@ final class QuestLauncher extends ScrollView {
    if(team!=null&&!team.isEmpty())space(details,label(team,13,theme.text),8);
   }
   boolean resume=LauncherState.canContinue(hasPack,stage);
+  Button enter=new Button(host);
+  enter.setText("Graj w 3D · Zaginione Królestwo");
+  enter.setAllCaps(false);enter.setMinHeight(dp(52));
+  ExpeditionArt.action(enter,true);
+  enter.setOnClickListener(v->host.startActivity(new android.content.Intent(host,KingdomActivity.class)));
+  space(details,enter,12);
   Button primary=button(resume?"Kontynuuj przygodę  ›":"Rozpocznij nową grę  ›",resume?Action.CONTINUE:Action.NEW,select);
-  ExpeditionArt.action(primary,true);space(details,primary,16);
+  ExpeditionArt.action(primary,false);space(details,primary,8);
   if(wide){
    LinearLayout columns=new LinearLayout(host);columns.setOrientation(LinearLayout.HORIZONTAL);
    columns.setGravity(Gravity.TOP);space(content,columns,22);

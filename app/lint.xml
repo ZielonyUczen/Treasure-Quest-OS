@@ -1,0 +1,8 @@
+<lint>
+    <!-- The Godot AAR includes the legacy OBB downloader bytecode even though
+         its service is removed in AndroidManifest.xml. No notification permission
+         is needed by the game. Keep checks enabled for every other caller. -->
+    <issue id="NotificationPermission">
+        <ignore regexp="usage from com\.google\.android\.vending\.expansion\.downloader\.SystemFacade"/>
+    </issue>
+</lint>
