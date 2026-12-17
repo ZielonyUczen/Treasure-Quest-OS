@@ -9,6 +9,6 @@ final class RouteRules {
  }
  static String url(double lat,double lon,double targetLat,double targetLon){
   if(!GpsGate.valid(lat,lon)||!GpsGate.valid(targetLat,targetLon))throw new IllegalArgumentException("Invalid coordinates");
-  return String.format(Locale.US,"https://routing.openstreetmap.de/routed-foot/route/v1/driving/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson&steps=false&alternatives=false",lon,lat,targetLon,targetLat);
+  return String.format(Locale.US,"https://routing.openstreetmap.de/routed-foot/route/v1/walking/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson&steps=false&alternatives=false",lon,lat,targetLon,targetLat);
  }
 }
