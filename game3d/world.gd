@@ -3,10 +3,13 @@ extends Node3D
 
 const SPEED := 5.0
 const REACH := 2.5
-const MARKERS := [Vector3(0, 0, -6), Vector3(9, 0, -12), Vector3(-8, 0, -16), Vector3(0, 0, -23)]
-const QUESTIONS := ["Co wskazuje północ?", "Ile boków ma trójkąt?", "Co otwiera zamek?"]
-const OPTIONS := [["Kompas", "Latarnia", "Mapa bez kierunków"], ["Dwa", "Trzy", "Cztery"], ["Kamień", "Liść", "Klucz"]]
-const CORRECT := [0, 1, 2]
+const Schema = preload("res://core/scenario_schema.gd")
+const GameState = preload("res://ui/game_state.gd")
+
+var MARKERS: Array = []
+var QUESTIONS: Array = []
+var OPTIONS: Array = []
+var CORRECT: Array = []
 
 var player: CharacterBody3D
 var camera: Camera3D
@@ -23,7 +26,24 @@ var puzzle_open := false
 var won := false
 var previous_e := false
 
+func _to_markers(raw: Array) -> Array:
+	var out: Array[Vector3] = []
+	for m in raw:
+		out.append(Vector3(float(m["x"]), float(m["y"]), float(m["z"])))
+	return out
+
+
 func _ready() -> void:
+	var data := Schema.prototype()
+	var errors := Schema.validate(data)
+	if not errors.is_empty():
+		push_error("ScenarioSchema invalid: " + str(errors))
+		return
+	MARKERS = _to_markers(data["markers"])
+	QUESTIONS = data["questions"]
+	OPTIONS = data["options"]
+	CORRECT = data["correct"]
+
 	var env := WorldEnvironment.new()
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
@@ -252,7 +272,7 @@ func _refresh_status() -> void:
 		status.text = "SKARB ODNALEZIONY!   3/3 klucze"
 		hint.text = "Koniec prototypu — wirtualna nagroda."
 		return
-	status.text = "LOST KINGDOM   |   Klucze: %d/3" % stage
+	status.text = "LOST KINGDOM | %s | Klucze: %d/3" % [GameState.get_world().to_upper(), stage]
 	for i in range(beacons.size()):
 		beacons[i].visible = i >= stage
 		var material: StandardMaterial3D = beacons[i].material_override as StandardMaterial3D

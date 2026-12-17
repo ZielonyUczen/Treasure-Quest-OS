@@ -5,6 +5,8 @@ Experimental virtual-only Godot 4.x slice. Existing Android app, Gradle, firmwar
 - G3D-00: repo/branch `p9/agent-3d-prototype` (`6ec35c3`) audited; Godot 4.8 stable and Blender 5.3.1 installed.
 - G3D-01: headless main scene PASS (`--headless --path game3d --quit`, exit 0); UI smoke PASS (`buttons=8`, title `TREASURE QUEST 3D`).
 - G3D-04 partial: `ui/design_system.gd` (tokens/theme/button/title/body), `ui/main_menu.tscn`/`.gd` (8 buttons; 7 active/exit, others locked with tooltips), `tests/ui_smoke.gd`.
+- G3D-04b: loading screen, 6-world selection, menu → world → loading flow; `tests/flow_smoke.gd` PASS (`menu_wire=1`).
+- G3D-03 partial: `core/scenario_schema.gd` (JSON-safe prototype + validation); `world.gd` loads/validates it and shows `WORLD01` in HUD; `tests/schema_smoke.gd` PASS (Android bridge still OPEN).
 - G3D-02 partial: collision-aware camera (raycast, player excluded) and avatar rotation/bob in `world.gd`; headless start still PASS.
 - Visual QA, Android export, movement/collision, performance: OPEN (no screenshot/device measurement yet).
 - Docs in `game3d/docs/`: GAME-DESIGN-DOCUMENT, ART-DIRECTION, UI-DESIGN-SYSTEM, TECHNICAL-ARCHITECTURE, MASTER-ROADMAP, MASTER-CHECKLIST, AGENT-TASKS, PROGRESS, ASSET-LICENSES, TEST-REPORT, KNOWN-ISSUES, CHANGELOG.
@@ -18,8 +20,10 @@ Explore the forest, follow the distance indicator, answer three riddles in order
 ```
 godot --headless --path game3d --quit
 godot --headless --path game3d --script res://tests/ui_smoke.gd
+godot --headless --path game3d --script res://tests/flow_smoke.gd
+godot --headless --path game3d --script res://tests/schema_smoke.gd
 ```
-Expected: exit 0 and `UI_SMOKE_OK buttons=8 title=TREASURE QUEST 3D`.
+Expected: exit 0, `UI_SMOKE_OK buttons=8 ...`, `FLOW_SMOKE_OK ... menu_wire=1`, `SCHEMA_SMOKE_OK prototype=1 rejected=1`.
 
 ## QA gates (OPEN)
 - Godot editor import and headless parse/start, manual screenshot, movement and collision.

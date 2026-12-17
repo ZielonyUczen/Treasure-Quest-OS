@@ -16,10 +16,15 @@
 - [ ] Złe odpowiedzi, odległość, 3 klucze, ending
 - [ ] Android export/touch/performance
 
+## G3D-03 — schemat scenariusza
+- [x] Prototyp JSON-safe + walidacja (`schema_smoke` PASS)
+- [ ] Bridge Android/Godot i autorytet trybu terenowego (OPEN)
+
 ## G3D-04 — UI
 - [x] Design tokens + theme + button/title/body helpers
 - [x] Main menu (8 przycisków)
-- [ ] Loading, world selection, character creator, HUD/ inventory, journal, map, item preview, dialogue, puzzle UI, chest, completion, settings, studio 3D
+- [x] Loading, wybór 6 światów, menu → world → loading (`flow_smoke` PASS)
+- [ ] Character creator, HUD/inventory, journal, map, item preview, dialogue, puzzle UI, chest, completion, settings, studio 3D
 - [ ] Testy responsive/touch/accessibility
 
 ## Definicja ukończenia 1.0
