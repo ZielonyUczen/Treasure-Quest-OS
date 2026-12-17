@@ -2,7 +2,7 @@ name: Treasure Quest Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'p7/**', 'p9/**']
+    branches: [main, 'p7/**', 'p9/**', 'fix/**']
     paths-ignore:
       - '**/*.md'
 permissions:
