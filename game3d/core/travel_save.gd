@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Only virtual positions are persisted. Never read Android field progress.
-const FILE := "user://harp-v1.json"
+const FILE := "user://expedition-v1.json"
 
 static func valid(d: Variant) -> bool:
 	if typeof(d)!=TYPE_DICTIONARY:

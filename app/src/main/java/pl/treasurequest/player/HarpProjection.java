@@ -1,6 +1,6 @@
 package pl.treasurequest.player;
 
-/** Same local metre grid as tools_harp.py. No field mission authority. */
+/** Local metres relative to the first accepted phone fix. No field mission authority. */
 final class HarpProjection {
     static final class Fix {
         final double east, south, accuracy;
@@ -19,10 +19,10 @@ final class HarpProjection {
         }
     }
 
-    static Fix project(double lat, double lon, double accuracy, long time, long now) {
+    static Fix project(double lat, double lon, double anchorLat, double anchorLon, double accuracy, long time, long now) {
         if (!Double.isFinite(lat) || !Double.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180
                 || !(accuracy>0 && accuracy<=GpsGate.MAX_ACCURACY) || time<0) return null;
-        Fix f = new Fix((lon+0.0)*69300, (0-lat)*111200, accuracy, time);
+        Fix f = new Fix(Math.IEEEremainder(lon-anchorLon,360)*111200*Math.cos(Math.toRadians(anchorLat)), (anchorLat-lat)*111200, accuracy, time);
         return f.fresh(now) ? f : null;
     }
 }

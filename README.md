@@ -1,16 +1,6 @@
-# Treasure Quest 3D · Expedition 1.8.0
+# Treasure Quest 3D
 
-[Wersja 1.8 i plan rozwoju](game3d/HARP-1.8.md). [Zapis i dane mapy REDACTED](game3d/HARP.md). Poniżej znajduje się opis wcześniejszej wersji.
-
-# Treasure Quest 3D · Zaginione Królestwo
-
-Wersja integracyjna Android, 17.12.2026. Wybierz **Graj w 3D · Zaginione Królestwo** na ekranie głównym. Wirtualny las działa w Godot 4.4.1 w osobnym procesie tego samego APK. Powrót do menu kończy sesję 3D. Pozostałe tryby Androida zachowują interfejs RPG i dotychczasowe zasady GPS, QR oraz zapisu.
-
-- Przytrzymaj strzałkę, aby iść. Przeciągnij palcem po świecie, aby obrócić kamerę. Góra minimapy wskazuje północ. Turkusowy punkt oznacza gracza, biały pierścień aktywny cel.
-- Podejdź do kapliczki na odległość maksymalnie 2,5 m i wybierz **Interakcja**. Zdobądź trzy klucze, odwiedź skrzynię i wybierz powtórkę albo powrót do menu.
-- Gra 3D ma jeden świat i nie zapisuje postępów. Wirtualne nagrody nie wpływają na terenową przygodę ani sprzęt. [Szczegóły integracji](game3d/INTEGRATION.md).
-
----
+W podglądzie GPS pierwsza dokładna pozycja telefonu ustala punkt odniesienia sesji. Gra pokazuje przemieszczenie na fikcyjnym terenie bez pobierania mapy okolicy. Po wyłączeniu GPS wraca do pozycji z gry.
 
 ## Wcześniejszy stan przed integracją 3D
 

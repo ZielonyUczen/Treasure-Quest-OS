@@ -15,11 +15,9 @@ var CORRECT: Array = []
 var player: CharacterBody3D
 var camera: Camera3D
 const Explorer = preload("res://core/explorer.gd")
-const Borough = preload("res://core/borough.gd")
 const TravelSave = preload("res://core/travel_save.gd")
-const START := Vector3(-45, .86, 105)
+const START := Vector3(0, .86, 12)
 static var city := true
-var borough: Borough
 var avatar: Explorer
 var hero_button: Button
 var autosave := 0.0
@@ -95,9 +93,9 @@ func _ready() -> void:
 	sun.directional_shadow_max_distance = 42
 	add_child(sun)
 	if city:
-		MARKERS = [Vector3(-34,0,86), Vector3(-21.5,0,64.8), Vector3(-2.3,0,34.9), Vector3(16.5,0,5.5)]
-		borough = Borough.new()
-		add_child(borough)
+		MARKERS = [Vector3(0,0,-6), Vector3(0,0,-18), Vector3(0,0,-32), Vector3(0,0,-48)]
+		_box(Vector3(0,-.5,0),Vector3(620,1,620),Color("#44694d"),true)
+		_box(Vector3(0,.02,0),Vector3(7,.04,130),Color("#816d54"))
 		_build_relics()
 		_promenade()
 	else:
@@ -113,12 +111,11 @@ func _ready() -> void:
 		_setup_gps()
 	if city:
 		player.position = START
-		yaw = -.54
+		yaw = 0
 		var record := TravelSave.read()
 		if not record.is_empty():
 			var point := Vector3(record.x,.86,record.z)
-			if borough.dry(point):
-				player.position = point
+			player.position = point
 			stage = mini(int(record.stage),3)
 			won = int(record.stage)==4
 			completion.visible = won
@@ -257,19 +254,11 @@ func _build_hud() -> void:
 	hero_button.add_theme_font_size_override("font_size",15)
 	hero_button.pressed.connect(_next_hero)
 	var switcher := Button.new()
-	switcher.text = "Las" if city else "REDACTED"
+	switcher.text = "Las" if city else "Wyprawa"
 	switcher.position = Vector2(680,16)
 	switcher.custom_minimum_size = Vector2(126,50)
 	switcher.pressed.connect(_switch_world)
 	ui.add_child(switcher)
-	if city:
-		var credit := Label.new()
-		credit.text = "© OpenStreetMap contributors · ODbL · osm.org/copyright"
-		credit.add_theme_font_size_override("font_size",13)
-		credit.add_theme_constant_override("outline_size",4)
-		credit.add_theme_color_override("font_outline_color",Color.BLACK)
-		credit.position = Vector2(310,509)
-		ui.add_child(credit)
 	var chart := Control.new()
 	ui.add_child(chart)
 	chart.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -398,7 +387,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		player.move_and_slide()
 	if city:
-		if absf(player.position.x)>309 or absf(player.position.z)>309 or not borough.dry(player.position):
+		if absf(player.position.x)>309 or absf(player.position.z)>309:
 			player.position = old
 		autosave += delta
 		if not live and autosave>3:
@@ -465,7 +454,7 @@ func _restart() -> void:
 	completion.visible = false
 	if city:
 		player.position = START
-		yaw = -.54
+		yaw = 0
 		_save()
 	_update_camera(1)
 	_refresh_status()
@@ -480,9 +469,9 @@ func _refresh_status() -> void:
 		status.text = "SKARB ODNALEZIONY!   3/3 klucze"
 		hint.text = "Wirtualna nagroda · Zaginione Królestwo"
 		return
-	status.text = ("REDACTED   ◆   Klucze %d/3" if city else "LAS   ◆   Klucze %d/3") % stage
+	status.text = ("WYPRAWA   ◆   Klucze %d/3" if city else "LAS   ◆   Klucze %d/3") % stage
 	if not save_ok:
-		status.text = "REDACTED · Błąd zapisu"
+		status.text = "Wyprawa · Błąd zapisu"
 	for i in range(beacons.size()):
 		if bases[i].visible != (i>=stage and not live):
 			bases[i].visible = i>=stage and not live
@@ -545,11 +534,6 @@ func _draw_chart(chart: Control) -> void:
 	chart.draw_rect(rect, Color("#111e20df"))
 	chart.draw_rect(rect, DS.COLORS.gold, false, 2)
 	if city:
-		var center := _map_point(Vector3.ZERO)
-		chart.draw_set_transform(center,0,Vector2(.62,.62))
-		for line in borough.map_lines:
-			chart.draw_polyline(line,Color("#7b8179"),3.0)
-		chart.draw_set_transform(Vector2.ZERO)
 		if live:
 			chart.draw_circle(Vector2(65,65),4,Color("#55ebed"))
 			chart.draw_line(Vector2(65,65),Vector2(65,65)+Vector2(-sin(yaw),-cos(yaw))*10,Color("#55ebed"),2)
@@ -601,10 +585,10 @@ func _switch_world() -> void:
 
 # Decorative expedition lanterns along the mapped street, not real street furniture.
 func _promenade() -> void:
-	var forward := Vector3(.516,0,-.857)
-	var right := Vector3(.857,0,.516)
+	var forward := Vector3(0,0,-1)
+	var right := Vector3(1,0,0)
 	for i in range(10):
-		var anchor := Vector3(-46,0,106) + forward*(i*12)
+		var anchor := Vector3(0,0,12) + forward*(i*12)
 		for side in [-1,1]:
 			var spot: Vector3 = anchor + right*side*4
 			_box(spot+Vector3.UP*1.52,Vector3(.12,3.04,.12),Color("#27292c"))
@@ -676,7 +660,7 @@ func _follow(delta: float) -> void:
 	var sample: String = gps.sample()
 	var values := sample.split(",")
 	if values.size()!=3:
-		gps_label.text = {"outside":"Poza obszarem REDACTED","permission":"Wymagana dokładna lokalizacja","disabled":"Włącz lokalizację w telefonie","weak":"Zbyt mała dokładność GPS","stale":"Sygnał GPS utracony"}.get(sample,"Oczekiwanie na GPS…")
+		gps_label.text = {"outside":"Poza obszarem podglądu","permission":"Wymagana dokładna lokalizacja","disabled":"Włącz lokalizację w telefonie","weak":"Zbyt mała dokładność GPS","stale":"Sygnał GPS utracony"}.get(sample,"Oczekiwanie na GPS…")
 		return
 	var target := Vector3(values[0].to_float(),.86,values[1].to_float())
 	var distance := player.position.distance_to(target)

@@ -42,6 +42,7 @@ public final class KingdomActivity extends GodotActivity {
         private volatile HarpProjection.Fix fix;
         private volatile String status = "off";
         private boolean enabled;
+        private double anchorLat = Double.NaN, anchorLon;
         private LocationManager manager;
 
         LivePosition(Godot godot) { super(godot); }
@@ -50,6 +51,7 @@ public final class KingdomActivity extends GodotActivity {
         @UsedByGodot public void follow(boolean on) {
             runOnUiThread(() -> {
                 enabled = on;
+                anchorLat = Double.NaN;
                 unsubscribe();
                 if (on) start(true);
             });
@@ -88,8 +90,11 @@ public final class KingdomActivity extends GodotActivity {
             if (!enabled || manager == null) return;
             long time = location.getElapsedRealtimeNanos()/1000000L;
             if (fix != null && time <= fix.time) return;
-            HarpProjection.Fix next = HarpProjection.project(location.getLatitude(), location.getLongitude(),
+            boolean first = Double.isNaN(anchorLat);
+            double lat = location.getLatitude(), lon = location.getLongitude();
+            HarpProjection.Fix next = HarpProjection.project(lat, lon, first ? lat : anchorLat, first ? lon : anchorLon,
                     location.getAccuracy(), time, SystemClock.elapsedRealtime());
+            if (first && next != null) { anchorLat = lat; anchorLon = lon; }
             status = next == null ? "weak" : next.inside() ? "waiting" : "outside";
             fix = next != null && next.inside() ? next : null;
         }

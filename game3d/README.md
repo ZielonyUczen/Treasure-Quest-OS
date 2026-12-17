@@ -1,10 +1,4 @@
-# Treasure Quest 3D · Expedition 1.7.0
-
-[Aktualna instrukcja, zapis i dane mapy REDACTED](HARP.md). Poniżej znajduje się opis wcześniejszej wersji.
-
-# Android 3D
-
-Aktualny stan opisuje [integracja Androida](INTEGRATION.md). Poniżej zachowano historyczny opis samodzielnego prototypu sprzed scalenia.
+# Treasure Quest 3D
 
 # Treasure Quest 3D — Lost Kingdom (G3D-01)
 Experimental virtual-only Godot 4.x slice. Existing Android app, Gradle, firmware, saves, GPS/QR gates, Studio and hardware are untouched. No release signing. No external assets.
