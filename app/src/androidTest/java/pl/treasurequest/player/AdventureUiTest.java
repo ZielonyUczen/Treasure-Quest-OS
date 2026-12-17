@@ -101,4 +101,29 @@ public class AdventureUiTest {
   }
  }
 
+ @Test public void screenManagerMaintainsSingleLauncherAndGameView(){
+  try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+   scenario.onActivity(activity->{
+    android.view.View game=new android.view.View(activity);
+    ScreenManager manager=new ScreenManager(activity,game,action->{});
+    assertEquals(1,manager.root().getChildCount());
+    manager.showHome(QuestTheme.EXPLORER,"",0,false,"Tryb solo");
+    assertEquals(android.view.View.GONE,game.getVisibility());
+    assertEquals(2,manager.root().getChildCount());
+    android.view.View first=manager.root().getChildAt(1);
+    manager.showHome(QuestTheme.EXPLORER,"",0,false,"Tryb solo");
+    assertSame(first,manager.root().getChildAt(1));
+    manager.showHome(QuestTheme.EXPLORER,"",0,true,"Tryb solo");
+    assertNotSame(first,manager.root().getChildAt(1));
+    assertEquals(2,manager.root().getChildCount());
+    manager.showGame();
+    manager.showGame();
+    assertEquals(android.view.View.VISIBLE,game.getVisibility());
+    assertEquals(1,manager.root().getChildCount());
+    manager.showHome(QuestTheme.PIRATE,"Test",2,true,"Tryb solo");
+    assertEquals(2,manager.root().getChildCount());
+   });
+  }
+ }
+
 }
