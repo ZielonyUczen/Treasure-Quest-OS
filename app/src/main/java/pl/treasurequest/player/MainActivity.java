@@ -271,10 +271,23 @@ public class MainActivity extends Activity implements LocationListener {
   }).show();
  }
  private void settingsMenu(){
-  new AlertDialog.Builder(this).setTitle("Ustawienia").setItems(new String[]{"Audio i animacje","Motyw graficzny","Diagnostyka GPS","Eksport CSV","Informacje o wersji","Zaawansowane: kalibracja terenowa","Eksport przygody GPS","Zadania kamerowe QR","Kopia zapasowa danych","Przywróć kopię zapasową"},(d,w)->{
-   if(w==0)audio.settings();else if(w==1)chooseTheme();else if(w==2)new AlertDialog.Builder(this).setTitle("Jakość GPS").setMessage(calibration.summary()).setPositiveButton("OK",null).show();
-   else if(w==3)exportLog();else if(w==5){if(team==null){showGame();openFieldWizard();}else Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();}else if(w==6)exportAdventure();else if(w==7)cameraSetup();else if(w==8)backupExport();else if(w==9)backupImport();else new AlertDialog.Builder(this).setMessage("Treasure Quest OS P7.5 CAMERA\nAndroid · GPS · OSM · LAN\n© OpenStreetMap contributors (mapy)").setPositiveButton("OK",null).show();
-  }).show();
+  SettingsMenu.show(this,this::onSettingsAction);
+ }
+ private void onSettingsAction(SettingsMenu.Action action){
+  switch(action){
+   case AUDIO: audio.settings();break;
+   case THEME: chooseTheme();break;
+   case GPS_DIAGNOSTICS: new AlertDialog.Builder(this).setTitle("Jakość GPS").setMessage(calibration.summary()).setPositiveButton("OK",null).show();break;
+   case EXPORT_CSV: exportLog();break;
+   case VERSION: SettingsMenu.showVersion(this);break;
+   case FIELD_CALIBRATION:
+    if(team==null){showGame();openFieldWizard();}else Toast.makeText(this,"Najpierw opuść sesję.",Toast.LENGTH_SHORT).show();
+    break;
+   case EXPORT_ADVENTURE: exportAdventure();break;
+   case CAMERA: cameraSetup();break;
+   case BACKUP: backupExport();break;
+   case RESTORE: backupImport();break;
+  }
  }
  private void recordReward(int before,int after){
   int keys=LauncherState.earnedKeys(before,after);boolean done=LauncherState.completed(before,after);

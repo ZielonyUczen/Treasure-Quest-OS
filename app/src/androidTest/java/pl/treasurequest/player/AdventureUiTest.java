@@ -88,4 +88,17 @@ public class AdventureUiTest {
    assertEquals(2,prefs.getInt("index",-1));capture("restored-launcher");
   }
  }
+ @Test public void settingsShowsInstalledVersion()throws Exception{
+  try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+   awaitFocus(scenario,"settings-launch");
+   onView(allOf(withText("Ustawienia"),isDescendantOfA(isAssignableFrom(QuestLauncher.class)))).perform(scrollTo(),click());
+   androidx.test.espresso.Espresso.onData(org.hamcrest.Matchers.is("Informacje o wersji")).inRoot(isDialog()).perform(click());
+   Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+   android.content.pm.PackageInfo info=context.getPackageManager().getPackageInfo(context.getPackageName(),0);
+   onView(withText(org.hamcrest.Matchers.containsString("Wersja: "+info.versionName))).inRoot(isDialog()).check(matches(isDisplayed()));
+   capture("settings-version");
+   tap("OK");
+  }
+ }
+
 }
