@@ -62,6 +62,13 @@ public class AdventureUiTest {
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
    awaitFocus(scenario,"demo-launch");
    onView(allOf(withText("Przygoda testowa"),isDescendantOfA(isAssignableFrom(QuestLauncher.class)))).perform(scrollTo(),click());
+   capture("island");
+   tap("Ekwipunek · 0/3");
+   onView(withContentDescription("Rubinowy klucz, niezdobyte")).inRoot(isDialog()).perform(click());
+   onView(withText("Ukończ misję 3, aby zdobyć ten klucz.")).inRoot(isDialog()).check(matches(isDisplayed()));
+   capture("ruby");
+   tap("Wróć do wyprawy");
+   onView(withText("Ekwipunek · 0/3")).inRoot(isDialog()).check(matches(isDisplayed()));
    tap("Symuluj dojście do punktu");enter("błąd");tap("Sprawdź odpowiedź");
    onView(withText("Mam cztery nogi, ale nie chodzę. Co to jest?")).inRoot(isDialog()).perform(scrollTo()).check(matches(isDisplayed()));
    tap("Podpowiedź");onView(withText("Możesz przy mnie zjeść obiad.")).inRoot(isDialog()).perform(scrollTo()).check(matches(isDisplayed()));

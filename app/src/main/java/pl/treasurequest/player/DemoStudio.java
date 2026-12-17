@@ -22,17 +22,18 @@ final class DemoStudio extends Dialog {
  @Override protected void onStart(){super.onStart();if(getWindow()!=null)getWindow().setLayout(-1,-1);}
  private void add(LinearLayout parent,View v,int gap){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(gap);parent.addView(v,lp);}
  private TextView label(String s,int size,int color,boolean bold){TextView t=new TextView(host);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT_BOLD);return t;}
- private Button button(String s,Runnable action,boolean primary){Button b=new Button(host);b.setAllCaps(false);b.setText(s);b.setMinHeight(dp(48));if(primary)ThemeStyle.primary(b,theme);else ThemeStyle.button(b,theme);b.setOnClickListener(v->action.run());return b;}
+ private Button button(String s,Runnable action,boolean primary){Button b=new Button(host);b.setAllCaps(false);b.setText(s);b.setMinHeight(dp(48));if(!edit)ExpeditionArt.action(b,primary);else if(primary)ThemeStyle.primary(b,theme);else ThemeStyle.button(b,theme);b.setOnClickListener(v->action.run());return b;}
  private LinearLayout card(){LinearLayout l=new LinearLayout(host);l.setOrientation(LinearLayout.VERTICAL);l.setPadding(dp(14),dp(12),dp(14),dp(12));l.setBackground(ThemeStyle.panel(host,theme));return l;}
  private void msg(String s){Toast.makeText(host,s,Toast.LENGTH_LONG).show();}
  private void render(){
   ScrollView scroll=new ScrollView(host);scroll.setFillViewport(true);scroll.setBackgroundColor(theme.background);root=new LinearLayout(host);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(16),dp(16),dp(16),dp(24));scroll.addView(root);setContentView(scroll);
   add(root,button("‹ Menu główne",this::closeEditor,false),0);
-  add(root,label("TREASURE QUEST OS · P7",12,theme.accent,true),16);
+  if(!edit){game();return;}
+  add(root,label("TREASURE QUEST OS · STUDIO",12,theme.accent,true),16);
   add(root,label(edit?"Adventure Studio":"Ekspedycja testowa",30,theme.text,true),5);
   add(root,label(demo?"TRYB DEMO · bez GPS · tylko wirtualny skarb":"TRYB TERENOWY · GPS · zadania kamerowe",13,theme.gold,true),5);
   root.addView(new AdventureCanvas(host,theme,false,pack.optString("title").hashCode()),new LinearLayout.LayoutParams(-1,dp(150)));
-  if(edit)editor();else game();
+  editor();
  }
  private EditText input(LinearLayout parent,String name,String value,int max,boolean single){
   add(parent,label(name,14,theme.text,true),9);EditText e=new EditText(host);e.setText(value);e.setSingleLine(single);if(!single)e.setMinLines(2);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});ThemeStyle.input(e,theme);add(parent,e,2);return e;
@@ -177,10 +178,26 @@ final class DemoStudio extends Dialog {
   }
  }
  private void game(){
-  add(root,label(pack.optString("title"),25,theme.text,true),10);if(stage==0&&!arrived&&!pack.optString("story").trim().isEmpty())add(root,label(pack.optString("story"),16,theme.text,false),5);
-  LinearLayout progress=new LinearLayout(host);for(int i=0;i<4;i++){TextView t=label(i<3?"Klucz "+(i+1):"Skarb",12,i<stage?AdventureGraphics.ink(theme.gold):theme.text,true);t.setGravity(Gravity.CENTER);t.setPadding(0,dp(8),0,dp(8));t.setBackgroundColor(i<stage?theme.gold:theme.surface);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(0,0,dp(3),0);progress.addView(t,lp);}add(root,progress,10);
-  root.addView(new MapPreview(host),new LinearLayout.LayoutParams(-1,dp(120)));
-  LinearLayout mission=card();add(root,mission,10);
+  ((View)root.getParent()).setBackgroundColor(ExpeditionArt.NIGHT);
+  add(root,label("TRYB DEMO   /   BEZ GPS   /   WIRTUALNY SKARB",12,ExpeditionArt.GOLD,true),16);
+  TextView title=label(pack.optString("title"),26,theme.text,true);
+  title.setTypeface(Typeface.SERIF,Typeface.BOLD);add(root,title,6);
+  LinearLayout chart=root,journal=root;
+  if(host.getResources().getConfiguration().screenWidthDp>=640){
+   LinearLayout columns=new LinearLayout(host);add(root,columns,4);
+   chart=new LinearLayout(host);chart.setOrientation(LinearLayout.VERTICAL);
+   journal=new LinearLayout(host);journal.setOrientation(LinearLayout.VERTICAL);
+   journal.setPadding(dp(12),0,0,0);
+   columns.addView(chart,new LinearLayout.LayoutParams(0,-2,6));
+   columns.addView(journal,new LinearLayout.LayoutParams(0,-2,5));
+  }
+  chart.addView(new ExpeditionArt(host,stage,pack),new LinearLayout.LayoutParams(-1,-2));
+  if(stage==0&&!arrived&&!pack.optString("story").trim().isEmpty())add(chart,label(pack.optString("story"),16,theme.text,false),5);
+  LinearLayout progress=new LinearLayout(host);for(int i=0;i<4;i++){TextView t=label(i<3?"Klucz "+(i+1):"Skarb",12,i<stage?AdventureGraphics.ink(theme.gold):theme.text,true);t.setGravity(Gravity.CENTER);t.setPadding(0,dp(8),0,dp(8));t.setBackgroundColor(i<stage?theme.gold:0xff263039);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(0,0,dp(3),0);progress.addView(t,lp);}add(chart,progress,10);
+  add(chart,button("Ekwipunek · "+GameHudState.keys(stage)+"/3",()->new InventoryScreen(host,theme,pack,stage).show(),false),8);
+  LinearLayout mission=card();add(journal,mission,8);
+  TextView section=label("DZIENNIK MISJI",12,ExpeditionArt.INK,true);
+  section.setLetterSpacing(.15f);add(mission,section,0);
   if(stage==4){add(mission,label("Skarb zdobyty!",27,theme.gold,true),0);add(mission,label("3/3 klucze · ukończono symulację",16,theme.text,false),5);add(mission,button("Zagraj ponownie",()->{stage=0;arrived=false;render();},true),8);}
   else if(!arrived){add(mission,label(stage==3?"Finał · odnajdź skrzynię":"Misja "+(stage+1)+" z 3",23,theme.gold,true),0);add(mission,label("Przejście symulowane. Nie musisz wychodzić z domu.",15,theme.text,false),6);add(mission,button("Symuluj dojście do "+(stage==3?"skarbu":"punktu"),()->{arrived=true;render();},true),8);}
   else if(stage==3){add(mission,label("Wirtualna skrzynia",24,theme.gold,true),0);add(mission,button("Otwórz skarb",()->advance(true),true),10);}
@@ -188,16 +205,10 @@ final class DemoStudio extends Dialog {
    add(mission,button("Sprawdź odpowiedź",()->{if(DemoRules.matches(answer.getText().toString(),m.optString("a")))advance(true);else answer.setError("Spróbuj ponownie");},true),8);
    TextView hint=label("",15,theme.gold,false);add(mission,hint,5);add(mission,button("Podpowiedź",()->hint.setText(m.optString("hint")),false),5);
   }
+  ExpeditionArt.parchment(mission);
+
   add(root,button("Edytuj własną przygodę",()->{edit=true;render();},false),12);
   add(root,button("Eksportuj JSON",()->{try{save.save(pack,EXPORT);}catch(Exception e){msg("Nie zapisano: "+e.getMessage());}},false),5);
  }
  private void advance(boolean correct){stage=DemoRules.next(stage,arrived,correct);arrived=false;render();}
- private final class MapPreview extends View{
-  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);MapPreview(Activity a){super(a);setContentDescription("Schemat demonstracyjny, nie rzeczywista mapa");}
-  @Override protected void onDraw(Canvas c){super.onDraw(c);c.drawColor(theme.surface);AdventureGraphics.Frame f=AdventureGraphics.fit(getWidth(),getHeight(),640,172);if(!f.valid())return;c.save();c.translate(f.x,f.y);c.scale(f.width/640,f.height/172);
-   float x=55,y=100;JSONArray a=pack.optJSONArray("missions");for(int i=0;i<4;i++){JSONObject m=i<3?a.optJSONObject(i):pack.optJSONObject("treasure");float nx=(float)m.optDouble("x"),ny=(float)m.optDouble("y");p.setColor(theme.grid);p.setStrokeWidth(5);c.drawLine(x,y,nx,ny,p);x=nx;y=ny;}
-   for(int i=0;i<4;i++){JSONObject m=i<3?a.optJSONObject(i):pack.optJSONObject("treasure");float nx=(float)m.optDouble("x"),ny=(float)m.optDouble("y");p.setColor(i<stage?theme.gold:i==stage?theme.accent:theme.background);c.drawCircle(nx,ny,17,p);p.setColor(AdventureGraphics.ink(i<stage?theme.gold:i==stage?theme.accent:theme.background));p.setTextSize(20);p.setTextAlign(Paint.Align.CENTER);c.drawText(i==3?"S":String.valueOf(i+1),nx,ny+7,p);}
-   c.restore();
-  }
- }
 }
